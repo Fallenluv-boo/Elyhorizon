@@ -873,16 +873,15 @@
 use super::native_data_maps::NativeDataMapType;
 use super::native_item_energy::ItemEnergyBuffer;
 use super::{
-    Game, GameLevel, LevelDimension, Screen,
-    execution_role::ExecutionRole,
+    Game, GameLevel, LevelDimension, Screen, execution_role::ExecutionRole,
     maps::{NativeMapDecoration, NativeMapInfo},
     native_block_entity_draw::BlockEntityDraw,
     native_mob_draw::{NativeMobRender, NativePlayerRender},
     native_panel_recipes::RecipePage,
 };
 use horizon_client::mod_api::{
-    self, NativeCamera, NativeCommand, NativeDispensed, NativeLifecycleContext, NativeServerPlayer,
-    ServerTickPhase, WorldPhase,
+    self, NativeCamera, NativeCommand, NativeDispensed, NativeLifecycleContext,
+    NativeServerPlayer, ServerTickPhase, WorldPhase,
 };
 use horizon_client::mod_api::{AttachmentResult, Attachments, Holder, Suggestion};
 pub(crate) use horizon_client::mod_api::{
@@ -890,25 +889,16 @@ pub(crate) use horizon_client::mod_api::{
     NativePanelEvent, NativeScreen, NativeScreenView, NativeStack, NativeZoom,
 };
 use horizon_client::{
-    atlas_sources::qualified,
-    biome::BiomeColors,
-    block_entities::Pos,
-    chat::ChatSource,
+    atlas_sources::qualified, biome::BiomeColors, block_entities::Pos, chat::ChatSource,
     containers::{
         BlockEntity, MOD_MENUS, ModBlockEntity, ModBlockEntityFields, ModContainer,
         ModEnergyBuffer, ModFluidTanks,
     },
     crafting::{CustomRecipe, Ingredient, recipe_result},
-    extras::Corner,
-    extras_hud::Corners,
-    fast_hash::FxHashMap,
-    first_person::Hand,
+    extras::Corner, extras_hud::Corners, fast_hash::FxHashMap, first_person::Hand,
     health::{HurtSource, Hurting, Knock},
     hud::{HudBatch, rgba},
-    items::ItemStack,
-    keybinds,
-    lan::menu::Slots,
-    merchant::MerchantOffer,
+    items::ItemStack, keybinds, lan::menu::Slots, merchant::MerchantOffer,
     mobs::{Damage, Who},
     mod_list::{self, Installed, NativePage},
     music::{Music, MusicLayer},
@@ -916,26 +906,18 @@ use horizon_client::{
     text::Text,
 };
 use horizon_core::{
-    geometry::Direction,
-    position::BlockPos,
-    ticks::{ScheduleResult, TickPriority},
+    geometry::Direction, position::BlockPos, ticks::{ScheduleResult, TickPriority},
 };
 use horizon_world::{
-    consumable::UseAnimation,
-    fluid::{FluidKind, FluidState},
+    consumable::UseAnimation, fluid::{FluidKind, FluidState},
     level::{BlockId, LevelAccess, PlacementContext, Ticks},
-    nbt::Compound,
-    registry::{BlockRegistry, BlockStateId},
+    nbt::Compound, registry::{BlockRegistry, BlockStateId},
 };
 use std::{
-    collections::HashMap,
-    fs,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
+    collections::HashMap, fs, path::{Path, PathBuf},
+    sync::Arc, time::Duration,
 };
 use winit::{event::MouseButton, keyboard::KeyCode};
-
 pub(super) struct ObservedScreen {
     id: &'static str,
     menu: Option<String>,
@@ -945,7 +927,6 @@ pub(super) struct ObservedScreen {
     mouse: [f32; 2],
     partial_tick: f32,
 }
-
 impl ObservedScreen {
     fn view(&self) -> NativeScreenView<'_> {
         NativeScreenView {
@@ -959,31 +940,33 @@ impl ObservedScreen {
         }
     }
 }
-
 fn observed_overlay_id(overlays: &[(bool, &'static str)]) -> Option<&'static str> {
     overlays.iter().find_map(|(open, id)| open.then_some(*id))
 }
-
 impl Game<'_> {
     fn observed_screen_view(&self) -> Option<NativeScreenView<'_>> {
         let book = match &self.book {
-            Some(super::books::BookScreen::Edit { signing: true, .. }) => Some("book_sign"),
+            Some(super::books::BookScreen::Edit { signing: true, .. }) => {
+                Some("book_sign")
+            }
             Some(super::books::BookScreen::Edit { .. }) => Some("book_edit"),
-            Some(super::books::BookScreen::View {
-                lectern: Some(_), ..
-            }) => Some("lectern"),
+            Some(super::books::BookScreen::View { lectern: Some(_), .. }) => {
+                Some("lectern")
+            }
             Some(super::books::BookScreen::View { .. }) => Some("book_view"),
             None => None,
         };
-        let overlay = observed_overlay_id(&[
-            (self.command_prompt.is_some(), "command_prompt"),
-            (self.link_prompt.is_some(), "link_prompt"),
-            (self.code_of_conduct.is_some(), "code_of_conduct"),
-            (self.server_packs.prompt.is_some(), "server_pack_prompt"),
-            (self.dialog_open(), "dialog"),
-            (book.is_some(), book.unwrap_or("book_view")),
-            (self.sign_edit.is_some(), "sign_editor"),
-        ]);
+        let overlay = observed_overlay_id(
+            &[
+                (self.command_prompt.is_some(), "command_prompt"),
+                (self.link_prompt.is_some(), "link_prompt"),
+                (self.code_of_conduct.is_some(), "code_of_conduct"),
+                (self.server_packs.prompt.is_some(), "server_pack_prompt"),
+                (self.dialog_open(), "dialog"),
+                (book.is_some(), book.unwrap_or("book_view")),
+                (self.sign_edit.is_some(), "sign_editor"),
+            ],
+        );
         let Some(id) = overlay else {
             return self.screen_view_now();
         };
@@ -999,21 +982,21 @@ impl Game<'_> {
             partial_tick: self.clock.fraction() as f32,
         })
     }
-
     pub(super) fn observe_screen(&mut self) {
-        // Free with no native mod: the snapshot clones the title and menu.
         if mod_api::mods().is_empty() {
             return;
         }
-        let current = self.observed_screen_view().map(|view| ObservedScreen {
-            id: view.id,
-            menu: view.menu.map(str::to_owned),
-            title: view.title.cloned(),
-            rect: view.rect,
-            slots: view.slots,
-            mouse: view.mouse,
-            partial_tick: view.partial_tick,
-        });
+        let current = self
+            .observed_screen_view()
+            .map(|view| ObservedScreen {
+                id: view.id,
+                menu: view.menu.map(str::to_owned),
+                title: view.title.cloned(),
+                rect: view.rect,
+                slots: view.slots,
+                mouse: view.mouse,
+                partial_tick: view.partial_tick,
+            });
         let changed = match (&self.observed_screen, &current) {
             (Some(old), Some(new)) => old.id != new.id || old.menu != new.menu,
             (None, None) => false,
@@ -1035,19 +1018,16 @@ impl Game<'_> {
         self.observed_screen = current;
     }
 }
-
 /// `Level.setBlock`'s flags, for the `native_set_block_property` helpers:
 /// `flags::UPDATE_CLIENTS` as a vanilla crop grows, `flags::UPDATE_ALL` as a
 /// furnace sets its `lit`. Horizon sends every write to players, so
 /// `UPDATE_CLIENTS`, `UPDATE_INVISIBLE` and `UPDATE_IMMEDIATE` change nothing
 /// yet.
 pub(super) use horizon_world::level::flags;
-
 /// The hook points' API version. The launcher reads this line from the
 /// source it builds; keep its form.
 #[allow(dead_code)]
 pub(crate) const NATIVE_HOOKS_API: u32 = 359;
-
 impl GameLevel<'_> {
     /// A hopper at `pos` is about to pick up `count` of `item`. Set `cancel` to leave the dropped stack in the world. Server-side. 232.
     #[inline(always)]
@@ -1080,9 +1060,15 @@ impl GameLevel<'_> {
         block: &str,
         experience: &mut u32,
     ) {
-        mod_api::dispatch_block_exp(self, mod_api::mods(), dimension, pos, block, experience);
+        mod_api::dispatch_block_exp(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            block,
+            experience,
+        );
     }
-
     /// An authoritative server committed a changed state through `Level.setBlock`.
     /// The world contains `new`; block side effects and neighbour updates follow.
     #[inline(always)]
@@ -1095,7 +1081,6 @@ impl GameLevel<'_> {
     ) {
         mod_api::dispatch_block_changed(self, mod_api::mods(), dimension, pos, old, new);
     }
-
     /// A flowing fluid at `pos` is about to change level. `fluid` is `water`
     /// or `lava`; the levels are 0 through 8. Set `cancel` to keep the old
     /// level. Server-side. 226.
@@ -1120,7 +1105,6 @@ impl GameLevel<'_> {
             cancel,
         );
     }
-
     /// A non-persistent leaf block at distance 7 is about to decay at `pos`.
     /// Set `cancel` to keep it. Server-side. 235.
     #[inline(always)]
@@ -1132,7 +1116,6 @@ impl GameLevel<'_> {
     ) {
         mod_api::dispatch_leaves_decay(self, mod_api::mods(), dimension, pos, cancel);
     }
-
     /// Farmland at `pos` is about to change moisture from `from` to `to`.
     /// Set `cancel` to keep its old moisture. Server-side.
     /// 237.
@@ -1145,16 +1128,22 @@ impl GameLevel<'_> {
         to: i32,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_moisture_change(self, mod_api::mods(), dimension, pos, from, to, cancel);
+        mod_api::dispatch_moisture_change(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            from,
+            to,
+            cancel,
+        );
     }
-
     /// A sponge at `pos` absorbed water and became wet. Server-side.
     /// 297.
     #[inline(always)]
     pub(super) fn native_sponge_absorb(&self, dimension: LevelDimension, pos: BlockPos) {
         mod_api::dispatch_sponge_absorb(self, mod_api::mods(), dimension, pos);
     }
-
     /// A block at `pos` is about to fade from `from` to `to` because of
     /// melting or coral death. Set `cancel` to keep it. Server-side.
     /// 191.
@@ -1167,9 +1156,16 @@ impl GameLevel<'_> {
         to: BlockStateId,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_block_fade(self, mod_api::mods(), dimension, pos, from, to, cancel);
+        mod_api::dispatch_block_fade(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            from,
+            to,
+            cancel,
+        );
     }
-
     /// Precipitation is about to form or add to a block at `pos`. `from` and
     /// `to` are block state IDs. Set `cancel` to keep the old state. Server-side.
     /// 193.
@@ -1182,9 +1178,16 @@ impl GameLevel<'_> {
         to: BlockStateId,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_block_form(self, mod_api::mods(), dimension, pos, from, to, cancel);
+        mod_api::dispatch_block_form(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            from,
+            to,
+            cancel,
+        );
     }
-
     /// The Ender Dragon fight is about to place its first dragon egg at `pos`.
     /// Set `cancel` to leave the block unchanged. Server-side. 208.
     #[inline(always)]
@@ -1196,7 +1199,6 @@ impl GameLevel<'_> {
     ) {
         mod_api::dispatch_dragon_egg_form(self, mod_api::mods(), dimension, pos, cancel);
     }
-
     /// An authoritative server is about to deliver `neighborChanged`.
     /// State and block IDs are valid in this level's registries for this call.
     #[inline(always)]
@@ -1218,7 +1220,6 @@ impl GameLevel<'_> {
             moved,
         );
     }
-
     /// On an authoritative server, a fluid flows or fire spreads from `from`
     /// into `to` (`kind` is `fluid` or `fire`): `FlowingFluid.spreadTo`, and
     /// `FireBlock.tick` setting fire to `to` or burning it (`checkBurnOut`).
@@ -1233,9 +1234,16 @@ impl GameLevel<'_> {
         to: BlockPos,
         canceled: &mut bool,
     ) {
-        mod_api::dispatch_block_spread(self, mod_api::mods(), dimension, kind, from, to, canceled);
+        mod_api::dispatch_block_spread(
+            self,
+            mod_api::mods(),
+            dimension,
+            kind,
+            from,
+            to,
+            canceled,
+        );
     }
-
     /// On an authoritative server, fire is about to be placed at `pos` by
     /// flint and steel, a fire charge, lava, lightning or fire spread. Set
     /// `player` is the acting server player when there is one. Set `cancel` to
@@ -1259,7 +1267,6 @@ impl GameLevel<'_> {
             cancel,
         );
     }
-
     /// On an authoritative server, fire is about to burn the block at `pos`
     /// away. Set `cancel` to keep that block. 187.
     #[inline(always)]
@@ -1271,7 +1278,6 @@ impl GameLevel<'_> {
     ) {
         mod_api::dispatch_block_burn(self, mod_api::mods(), dimension, pos, cancel);
     }
-
     /// On an authoritative server, a note block at `pos` is about to sound.
     /// `player` is the acting server player when there is one. Set `cancel` to silence it.
     /// 248.
@@ -1296,7 +1302,6 @@ impl GameLevel<'_> {
             cancel,
         );
     }
-
     /// On an authoritative server, a bell at `pos` is about to ring. Set
     /// `cancel` to stop the ring and its raider reveal. 185.
     #[inline(always)]
@@ -1307,9 +1312,15 @@ impl GameLevel<'_> {
         pos: BlockPos,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_bell_ring(self, mod_api::mods(), dimension, player, pos, cancel);
+        mod_api::dispatch_bell_ring(
+            self,
+            mod_api::mods(),
+            dimension,
+            player,
+            pos,
+            cancel,
+        );
     }
-
     /// On an authoritative server, a cauldron at `pos` is about to change
     /// fill level from `from_level` to `to_level` for `reason`. Set `cancel`
     /// to leave it unchanged. 203.
@@ -1336,7 +1347,6 @@ impl GameLevel<'_> {
             cancel,
         );
     }
-
     /// On an authoritative server, the piston at `piston` is about to push
     /// the blocks at `push` one step `direction` (`[0, 1, 0]` is up; pulling
     /// when it retracts) and destroy those at `destroy`:
@@ -1395,25 +1405,30 @@ impl GameLevel<'_> {
             signal,
         );
     }
-
     /// `BlockState.isSignalSource`: set `source` for a block of yours that
     /// gives a signal, so redstone wire beside it connects to it. Authoritative
     /// servers only. API 38.
     #[inline(always)]
-    pub(super) fn native_is_signal_source(&self, state: BlockStateId, source: &mut bool) {
+    pub(super) fn native_is_signal_source(
+        &self,
+        state: BlockStateId,
+        source: &mut bool,
+    ) {
         mod_api::dispatch_is_signal_source(self, mod_api::mods(), state, source);
     }
-
     /// `BlockState.hasAnalogOutputSignal`: set `output` for a block of yours
     /// that comparators read (how full or far along it is, as a composter's
     /// level), so they ask `native_analog_output`. Asked from inside the
     /// level's update: answer from `state` alone. Authoritative servers only.
     /// API 64.
     #[inline(always)]
-    pub(super) fn native_has_analog_output(&self, state: BlockStateId, output: &mut bool) {
+    pub(super) fn native_has_analog_output(
+        &self,
+        state: BlockStateId,
+        output: &mut bool,
+    ) {
         mod_api::dispatch_has_analog_output(self, mod_api::mods(), state, output);
     }
-
     /// `BlockState.getAnalogOutputSignal`: the signal a comparator reads from
     /// the block `state` at `pos`, `face` the side that touches the comparator
     /// (or the conductor in front of it). `output` holds vanilla's answer:
@@ -1434,9 +1449,16 @@ impl GameLevel<'_> {
         face: Direction,
         output: &mut i32,
     ) {
-        mod_api::dispatch_analog_output(self, mod_api::mods(), dimension, pos, state, face, output);
+        mod_api::dispatch_analog_output(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            state,
+            face,
+            output,
+        );
     }
-
     /// An authoritative server's `ServerLevel.tickChunk` is about to
     /// random-tick the block `state` at `pos` (`BlockState.randomTick`):
     /// only blocks that tick randomly, a mod's as its vanilla template block
@@ -1456,7 +1478,10 @@ impl GameLevel<'_> {
         handled: &mut bool,
     ) {
         mod_api::dispatch_random_tick(
-            &mut super::mod_api_host::LevelTicks { level: self, ticks },
+            &mut super::mod_api_host::LevelTicks {
+                level: self,
+                ticks,
+            },
             mod_api::mods(),
             dimension,
             pos,
@@ -1464,7 +1489,6 @@ impl GameLevel<'_> {
             handled,
         );
     }
-
     /// An authoritative server is about to compute the state the block
     /// `state` at `pos` takes now that its neighbour in `direction` is
     /// `neighbour` (`BlockBehaviour.updateShape`). `state` may not be in the
@@ -1492,7 +1516,10 @@ impl GameLevel<'_> {
         new: &mut Option<BlockStateId>,
     ) {
         mod_api::dispatch_update_shape(
-            &mut super::mod_api_host::LevelTicks { level: self, ticks },
+            &mut super::mod_api_host::LevelTicks {
+                level: self,
+                ticks,
+            },
             mod_api::mods(),
             dimension,
             pos,
@@ -1503,7 +1530,6 @@ impl GameLevel<'_> {
             new,
         );
     }
-
     /// On an authoritative server, `BlockState.canSurvive` for `state` at
     /// `pos` (`BlockBehaviour.canSurvive`), before the block answers it: as
     /// it is placed (`BlockItem.canPlace`), from a shape update of a block
@@ -1521,9 +1547,15 @@ impl GameLevel<'_> {
         state: BlockStateId,
         survives: &mut Option<bool>,
     ) {
-        mod_api::dispatch_can_survive(self, mod_api::mods(), dimension, pos, state, survives);
+        mod_api::dispatch_can_survive(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            state,
+            survives,
+        );
     }
-
     /// On an authoritative server, `VegetationBlock.mayPlaceOn` for the
     /// plant `state` on `ground` at `ground_pos`, before the plant answers
     /// it: the blocks a mod plant (one whose template is a vanilla plant,
@@ -1550,7 +1582,6 @@ impl GameLevel<'_> {
             may,
         );
     }
-
     /// An authoritative server's `ServerLevel.tickBlock` is about to run a
     /// due scheduled tick of the block `state` at `pos` (`BlockState.tick`):
     /// the block is still the one the tick was scheduled for. Change the
@@ -1567,7 +1598,10 @@ impl GameLevel<'_> {
         handled: &mut bool,
     ) {
         mod_api::dispatch_tick_block(
-            &mut super::mod_api_host::LevelTicks { level: self, ticks },
+            &mut super::mod_api_host::LevelTicks {
+                level: self,
+                ticks,
+            },
             mod_api::mods(),
             dimension,
             pos,
@@ -1575,7 +1609,6 @@ impl GameLevel<'_> {
             handled,
         );
     }
-
     /// A block is about to take the state it is placed in
     /// (`Block.getStateForPlacement(BlockPlaceContext)`), `state` the block's
     /// own default state. Answer only for your blocks: put the state you want
@@ -1616,7 +1649,6 @@ impl GameLevel<'_> {
             answer,
         );
     }
-
     /// A block nothing in Horizon knows a `BonemealableBlock` for is about to
     /// take bone meal: vanilla's `BonemealableBlock.isValidBonemealTarget`,
     /// `state` the block's own state at `pos`. Answer `valid` for your own
@@ -1648,7 +1680,6 @@ impl GameLevel<'_> {
             valid,
         );
     }
-
     /// `BonemealableBlock.isBonemealSuccess` for a block that answered
     /// `native_is_valid_bonemeal_target`, after it did: set `success` to grow
     /// it this time. Vanilla draws the level's random here
@@ -1672,7 +1703,6 @@ impl GameLevel<'_> {
             success,
         );
     }
-
     /// `BonemealableBlock.performBonemeal` for a block that answered
     /// `native_is_valid_bonemeal_target` and whose `native_is_bonemeal_success`
     /// said yes: grow it here, `state` its state at `pos`. The meal is used up
@@ -1688,14 +1718,16 @@ impl GameLevel<'_> {
         state: BlockStateId,
     ) {
         mod_api::dispatch_perform_bonemeal(
-            &mut super::mod_api_host::LevelTicks { level: self, ticks },
+            &mut super::mod_api_host::LevelTicks {
+                level: self,
+                ticks,
+            },
             mod_api::mods(),
             dimension,
             pos,
             state,
         );
     }
-
     /// On an authoritative server, how fire treats the block `state`
     /// (`FireBlock.setFlammable(block, igniteOdds, burnOdds)`): put
     /// `(ignite, burn)` in `odds` for your own blocks, and vanilla's table
@@ -1715,7 +1747,6 @@ impl GameLevel<'_> {
     ) {
         mod_api::dispatch_fire_odds(self, mod_api::mods(), dimension, state, odds);
     }
-
     /// On an authoritative server, `CampfireBlock.isSmokeSource` for the
     /// block `state` under a campfire, as the campfire is placed or the block
     /// under it changes: `Some(true)` for your own blocks makes the campfire a
@@ -1731,7 +1762,6 @@ impl GameLevel<'_> {
         mod_api::dispatch_smoke_source(self, mod_api::mods(), dimension, state, smoke);
     }
 }
-
 /// The camera shake native mods ask for (`native_camera_shake`): turns in
 /// degrees, and an offset in blocks along the camera's right, up and back.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1741,41 +1771,32 @@ pub struct NativeShake {
     pub roll: f32,
     pub offset: [f32; 3],
 }
-
 /// The largest turn a shake gives, in degrees, on each axis.
 const SHAKE_MAX_DEGREES: f32 = 10.0;
 /// The largest offset a shake gives, in blocks, along each axis.
 const SHAKE_MAX_OFFSET: f32 = 0.5;
-
 /// The pose a native mod asks for the first-person hand, each out-of-range
 /// or non-finite component replaced by its identity.
 pub(super) fn hand_pose_matrix(values: [f32; 7]) -> glam::Mat4 {
     let valid = |value: f32, min: f32, max: f32, default: f32| {
-        if value.is_finite() && (min..=max).contains(&value) {
-            value
-        } else {
-            default
-        }
+        if value.is_finite() && (min..=max).contains(&value) { value } else { default }
     };
     let [x, y, z, pitch, yaw, roll, scale] = values;
-    glam::Mat4::from_translation(glam::Vec3::new(
-        valid(x, -16.0, 16.0, 0.0),
-        valid(y, -16.0, 16.0, 0.0),
-        valid(z, -16.0, 16.0, 0.0),
-    )) * glam::Mat4::from_rotation_x(valid(pitch, -3600.0, 3600.0, 0.0).to_radians())
+    glam::Mat4::from_translation(
+        glam::Vec3::new(
+            valid(x, -16.0, 16.0, 0.0),
+            valid(y, -16.0, 16.0, 0.0),
+            valid(z, -16.0, 16.0, 0.0),
+        ),
+    ) * glam::Mat4::from_rotation_x(valid(pitch, -3600.0, 3600.0, 0.0).to_radians())
         * glam::Mat4::from_rotation_y(valid(yaw, -3600.0, 3600.0, 0.0).to_radians())
         * glam::Mat4::from_rotation_z(valid(roll, -3600.0, 3600.0, 0.0).to_radians())
         * glam::Mat4::from_scale(glam::Vec3::splat(valid(scale, 0.01, 100.0, 1.0)))
 }
-
 /// `shake` scaled by `scale` (Distortion Effects) and bounded on each axis;
 /// a value that isn't finite counts as none.
 fn bounded_shake(shake: NativeShake, scale: f32) -> NativeShake {
-    let scale = if scale.is_finite() {
-        scale.clamp(0.0, 1.0)
-    } else {
-        1.0
-    };
+    let scale = if scale.is_finite() { scale.clamp(0.0, 1.0) } else { 1.0 };
     let turn = |v: f32| {
         if v.is_finite() {
             (v * scale).clamp(-SHAKE_MAX_DEGREES, SHAKE_MAX_DEGREES)
@@ -1797,7 +1818,6 @@ fn bounded_shake(shake: NativeShake, scale: f32) -> NativeShake {
         offset: shake.offset.map(shift),
     }
 }
-
 /// The pose a bounded shake multiplies into the projection, after the view
 /// bobbing: the offset, then roll, pitch and yaw.
 fn shake_pose(shake: NativeShake) -> glam::Mat4 {
@@ -1807,7 +1827,6 @@ fn shake_pose(shake: NativeShake) -> glam::Mat4 {
         * glam::Mat4::from_rotation_x(shake.pitch.to_radians())
         * glam::Mat4::from_rotation_y(shake.yaw.to_radians())
 }
-
 /// The mod screen open on this client: the block it is for, the key its
 /// slots are under, the window id of its menu, and the menu's data slots as
 /// the server sent them.
@@ -1818,7 +1837,6 @@ pub(super) struct OpenNativeScreen {
     screen: NativeScreen,
     data: Vec<i32>,
 }
-
 impl OpenNativeScreen {
     /// Data slot `id` of window `window`'s menu: false for another window's
     /// (an old or replaced one), which this screen leaves alone.
@@ -1826,7 +1844,6 @@ impl OpenNativeScreen {
         if window != self.window {
             return false;
         }
-        // A menu's data slot ids are small; a bad one is dropped.
         if let Ok(i @ 0..256) = usize::try_from(id) {
             if self.data.len() <= i {
                 self.data.resize(i + 1, 0);
@@ -1836,7 +1853,6 @@ impl OpenNativeScreen {
         true
     }
 }
-
 /// The player as a native mod reads it.
 #[allow(dead_code)]
 #[derive(Clone, Debug, PartialEq)]
@@ -1850,7 +1866,6 @@ pub(crate) struct NativePlayer {
     /// `minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`.
     pub(crate) dimension: &'static str,
 }
-
 /// The world's clock as a client mod reads it (`native_clock`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NativeClock {
@@ -1861,7 +1876,6 @@ pub struct NativeClock {
     /// it modulo 24000 for the hour; `/time set` can make it negative.
     pub day_time: i64,
 }
-
 /// How the panel lays out a recipe of `native_panel_recipes`.
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1878,7 +1892,6 @@ pub(crate) enum NativeRecipeLayout {
     /// A potion and an ingredient, an arrow and the result.
     Brewing,
 }
-
 /// A recipe the panel shows (`native_panel_recipes`). Each slot, and the
 /// result, cycles through its stacks, one a second; an empty slot shows
 /// nothing.
@@ -1895,7 +1908,6 @@ pub(crate) struct NativeRecipeView {
     /// The action button beside it: none, enabled, or shown greyed.
     pub(crate) action: Option<bool>,
 }
-
 /// An item of [`NativeRecipes::items`], by its index there, with a count
 /// and the components it has beyond the item's own, in vanilla's item
 /// syntax (`[minecraft:potion_contents={potion:"minecraft:swiftness"}]`),
@@ -1907,7 +1919,6 @@ pub(crate) struct NativeRecipeStack {
     pub(crate) count: u32,
     pub(crate) components: String,
 }
-
 /// The station a recipe is made at.
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1922,7 +1933,6 @@ pub(crate) enum NativeRecipeKind {
     Smithing,
     Brewing,
 }
-
 /// A recipe of [`NativeRecipes`].
 #[allow(dead_code)]
 #[derive(Clone, Debug, PartialEq)]
@@ -1953,7 +1963,6 @@ pub(crate) struct NativeRecipe {
     /// show (campfire, stonecutting, smithing, brewing).
     pub(crate) book_id: i32,
 }
-
 /// An item of [`NativeRecipes::items`].
 #[allow(dead_code)]
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1965,7 +1974,6 @@ pub(crate) struct NativeItem {
     /// Its item tags, without the `#`.
     pub(crate) tags: Vec<String>,
 }
-
 /// Every item and recipe the game knows (`native_recipes`): `items` in the
 /// registry's order, which each [`NativeRecipeStack::item`] indexes; the
 /// recipes are the book's in its order, then campfire, stonecutting,
@@ -1976,7 +1984,6 @@ pub(crate) struct NativeRecipes {
     pub(crate) items: Vec<NativeItem>,
     pub(crate) recipes: Vec<NativeRecipe>,
 }
-
 /// The mappings `native_mapping` answers for, with the key their default
 /// binding is (none: a mouse button, attack or use).
 #[allow(dead_code)]
@@ -1991,14 +1998,16 @@ const MAPPINGS: [(&str, Option<KeyCode>); 9] = [
     ("key.attack", None),
     ("key.use", None),
 ];
-
 /// What a `ScreenEvent.CharacterTyped.Pre` leaves of `text`, given `canceled`
 /// (whether a hook cancelled character `c`): the cancelled printable
 /// characters are gone and every other character stays, control characters
 /// included — a text box reads Backspace, Delete or Escape as keys and vanilla
 /// fires no `charTyped` for them, so they are never offered to the hook.
 /// `None` when nothing is left to type.
-fn screen_text_hooked(text: &str, mut canceled: impl FnMut(char) -> bool) -> Option<String> {
+fn screen_text_hooked(
+    text: &str,
+    mut canceled: impl FnMut(char) -> bool,
+) -> Option<String> {
     let mut left = String::with_capacity(text.len());
     for c in text.chars() {
         if !c.is_control() && canceled(c) {
@@ -2011,7 +2020,6 @@ fn screen_text_hooked(text: &str, mut canceled: impl FnMut(char) -> bool) -> Opt
     }
     Some(left)
 }
-
 /// What a key press's characters leave for a text box after the
 /// `ScreenEvent.CharacterTyped.Pre` hook: the characters no mod cancelled,
 /// control ones gone (the key's own handling takes those, and vanilla fires
@@ -2021,7 +2029,6 @@ fn chars_to_type(text: &str, canceled: impl FnMut(char) -> bool) -> Option<Strin
     let text: String = left.chars().filter(|c| !c.is_control()).collect();
     (!text.is_empty()).then_some(text)
 }
-
 /// The hook points. Each does nothing in Horizon.
 impl Game<'_> {
     /// Once a frame, in a world or not, after Horizon's extras.
@@ -2089,7 +2096,14 @@ impl Game<'_> {
         partial: f32,
         canceled: &mut bool,
     ) {
-        mod_api::dispatch_block_highlight(self, mod_api::mods(), pos, state, partial, canceled);
+        mod_api::dispatch_block_highlight(
+            self,
+            mod_api::mods(),
+            pos,
+            state,
+            partial,
+            canceled,
+        );
     }
     /// The world frame's local visual sources. Push requests; Horizon validates
     /// and limits them before rendering. Called only while a world is visible.
@@ -2103,7 +2117,10 @@ impl Game<'_> {
     /// At most 32 pairs of already-loaded base and transparent overlay sprites.
     /// Per-pixel alpha in the overlay marks full-bright material, without
     /// illuminating the surrounding block or changing gameplay light.
-    pub(super) fn native_emissive(&self, layers: &mut Vec<(&'static str, &'static str)>) {
+    pub(super) fn native_emissive(
+        &self,
+        layers: &mut Vec<(&'static str, &'static str)>,
+    ) {
         mod_api::dispatch_emissive(self, mod_api::mods(), layers);
     }
     /// The world's phases, read-only; `error_text` carries the engine's
@@ -2115,7 +2132,13 @@ impl Game<'_> {
         phase: WorldPhase,
         error_text: &str,
     ) {
-        mod_api::dispatch_world_lifecycle(self, mod_api::mods(), context, phase, error_text);
+        mod_api::dispatch_world_lifecycle(
+            self,
+            mod_api::mods(),
+            context,
+            phase,
+            error_text,
+        );
     }
     /// The server is about to send its data to the players (NeoForge's
     /// `OnDatapackSyncEvent`, its `sendRecipes`): push the recipe types
@@ -2284,7 +2307,14 @@ impl Game<'_> {
         stack: Option<&ItemStack>,
         claimed: &mut bool,
     ) {
-        mod_api::dispatch_interact_entity(self, mod_api::mods(), entity, kind, stack, claimed);
+        mod_api::dispatch_interact_entity(
+            self,
+            mod_api::mods(),
+            entity,
+            kind,
+            stack,
+            claimed,
+        );
     }
     /// A player left-clicks the block `state` at `pos`, `face` the face hit
     /// (`[0, 1, 0]` is the top): where `ServerPlayerGameMode.handleBlockBreakAction`
@@ -2301,7 +2331,14 @@ impl Game<'_> {
         state: BlockStateId,
         canceled: &mut bool,
     ) {
-        mod_api::dispatch_left_click_block(self, mod_api::mods(), pos, face, state, canceled);
+        mod_api::dispatch_left_click_block(
+            self,
+            mod_api::mods(),
+            pos,
+            face,
+            state,
+            canceled,
+        );
     }
     /// A living player's server tick ends (`ServerPlayer.tick`): once a tick
     /// for every player in the world, after their digging, item use,
@@ -2331,12 +2368,32 @@ impl Game<'_> {
     /// (`key.keyboard.z`, `key.mouse.left`): keys on any screen (check
     /// `native_playing`), mouse buttons while playing. Repeats are left out.
     pub(super) fn native_key(&mut self, key: &str, pressed: bool) {
+        {
+            fn zoom_key(game: &mut crate::game::Game<'_>, key: &str, pressed: bool) {
+                use crate::game::official_zoom as zoom;
+                if !game.native_on(zoom::ID) {
+                    return;
+                }
+                let bound = game.native_mod_key(zoom::ID, zoom::KEY, zoom::DEFAULT_KEY);
+                if key != bound {
+                    return;
+                }
+                let playing = game.native_playing();
+                let game = &*game;
+                zoom::key(playing, pressed, |name| game.native_setting(zoom::ID, name));
+            }
+            zoom_key(&mut *self, key, pressed)
+        };
         mod_api::dispatch_key(self, mod_api::mods(), key, pressed);
     }
     /// A real window key event after handling, including repeats and consumed shortcuts.
     /// Receives the original physical/logical key, text, location, state and repeat flag.
     /// Modifier bits use the screen hooks' GLFW encoding. Not cancellable.
-    pub(super) fn native_input_key(&mut self, event: &winit::event::KeyEvent, modifiers: u32) {
+    pub(super) fn native_input_key(
+        &mut self,
+        event: &winit::event::KeyEvent,
+        modifiers: u32,
+    ) {
         mod_api::dispatch_input_key(self, mod_api::mods(), event, modifiers);
     }
     /// Raw mouse button input on any screen, before dispatch; cancel skips dispatch and Post.
@@ -2358,11 +2415,31 @@ impl Game<'_> {
         );
     }
     /// An accepted raw button event finished dispatch, including a screen handler's early return.
-    pub(super) fn native_mouse_button_post(&mut self, button: i32, pressed: bool, modifiers: u32) {
-        mod_api::dispatch_mouse_button_post(self, mod_api::mods(), button, pressed, modifiers);
+    pub(super) fn native_mouse_button_post(
+        &mut self,
+        button: i32,
+        pressed: bool,
+        modifiers: u32,
+    ) {
+        mod_api::dispatch_mouse_button_post(
+            self,
+            mod_api::mods(),
+            button,
+            pressed,
+            modifiers,
+        );
     }
     /// Wheel steps while playing: set `claimed` to keep them from the hotbar.
     pub(super) fn native_wheel(&mut self, steps: f32, claimed: &mut bool) {
+        {
+            fn zoom_wheel(game: &crate::game::Game<'_>, steps: f32, claimed: &mut bool) {
+                use crate::game::official_zoom as zoom;
+                if game.native_on(zoom::ID) && zoom::wheel(steps) {
+                    *claimed = true;
+                }
+            }
+            zoom_wheel(&*self, steps, &mut *claimed)
+        };
         mod_api::dispatch_wheel(self, mod_api::mods(), steps, claimed);
     }
     /// Gameplay scrolling after whole steps accumulate, before hotbar/spectator handling.
@@ -2438,7 +2515,13 @@ impl Game<'_> {
         base: f32,
         modifier: &mut f32,
     ) {
-        mod_api::dispatch_compute_fov_modifier(self, mod_api::mods(), player, base, modifier);
+        mod_api::dispatch_compute_fov_modifier(
+            self,
+            mod_api::mods(),
+            player,
+            base,
+            modifier,
+        );
     }
     /// Local player movement input, after reading it and before applying it.
     pub(super) fn native_movement_input(
@@ -2448,17 +2531,46 @@ impl Game<'_> {
         jump: &mut bool,
         sneak: &mut bool,
     ) {
-        mod_api::dispatch_movement_input(self, mod_api::mods(), forward, strafe, jump, sneak);
+        mod_api::dispatch_movement_input(
+            self,
+            mod_api::mods(),
+            forward,
+            strafe,
+            jump,
+            sneak,
+        );
     }
     /// World field of view, after normal calculation and zoom and before projection/Nausea.
     /// Called for world rendering and near-plane overlays; hand/HUD FOV uses its own path.
     /// Only finite values in 1..=179 degrees replace the computed FOV.
-    pub(super) fn native_compute_fov(&self, partial: f32, camera: [f64; 3], degrees: &mut f32) {
+    pub(super) fn native_compute_fov(
+        &self,
+        partial: f32,
+        camera: [f64; 3],
+        degrees: &mut f32,
+    ) {
         mod_api::dispatch_compute_fov(self, mod_api::mods(), partial, camera, degrees);
     }
     /// The zoom a native mod asks for, applied while playing (the spyglass's
     /// own view wins): set `zoom` when it is none yet.
     pub(super) fn native_zoom(&self, zoom: &mut Option<NativeZoom>) {
+        {
+            fn zoom_view(
+                game: &crate::game::Game<'_>,
+                zoom: &mut Option<crate::game::native_hooks::NativeZoom>,
+            ) {
+                if zoom.is_none() && game.native_on(crate::game::official_zoom::ID)
+                    && let Some((factor, smooth, turn)) = crate::game::official_zoom::view()
+                {
+                    *zoom = Some(crate::game::native_hooks::NativeZoom {
+                        factor,
+                        smooth,
+                        turn,
+                    });
+                }
+            }
+            zoom_view(self, &mut *zoom)
+        };
         mod_api::dispatch_zoom(self, mod_api::mods(), zoom);
     }
     /// Computed world fog RGB, after ordinary effects and before upload. Title panoramas skip it.
@@ -2470,7 +2582,14 @@ impl Game<'_> {
         fog_type: horizon_client::fog::FogType,
         rgb: &mut [f32; 3],
     ) {
-        mod_api::dispatch_compute_fog_color(self, mod_api::mods(), partial, camera, fog_type, rgb);
+        mod_api::dispatch_compute_fog_color(
+            self,
+            mod_api::mods(),
+            partial,
+            camera,
+            fog_type,
+            rgb,
+        );
     }
     /// Final world fog, after the computed color hook, ordinary calculations and Horizon's fog
     /// option, before upload. Title panoramas skip it. Invalid color or distance values retain the
@@ -2482,7 +2601,14 @@ impl Game<'_> {
         fog_type: horizon_client::fog::FogType,
         fog: &mut horizon_client::fog::FogData,
     ) {
-        mod_api::dispatch_render_fog(self, mod_api::mods(), partial, camera, fog_type, fog);
+        mod_api::dispatch_render_fog(
+            self,
+            mod_api::mods(),
+            partial,
+            camera,
+            fog_type,
+            fog,
+        );
     }
     /// The camera shake native mods ask for in this frame, `partial` ticks
     /// past the last tick (0 to 1): add your pitch, yaw and roll in degrees
@@ -2517,7 +2643,6 @@ impl Game<'_> {
             canceled,
         );
     }
-
     /// Additional first-person hand and item pose, including empty arms and maps.
     /// Add offsets in blocks and pitch, yaw and roll in degrees; multiply scale.
     /// API @API:render_hand_pose@.
@@ -2553,7 +2678,6 @@ impl Game<'_> {
             scale,
         );
     }
-
     /// Before a visible item frame's item or map is drawn. Cancel hides the item, not the frame.
     pub(super) fn native_render_item_in_frame(
         &self,
@@ -2571,7 +2695,6 @@ impl Game<'_> {
             canceled,
         );
     }
-
     /// Final scaled third-person camera distance, before visual-shape collision clipping.
     /// `entity` includes its living scale/distance and optional mount scale/distance.
     /// Only finite requests in 0..=1024 blocks replace the vanilla distance.
@@ -2637,6 +2760,53 @@ impl Game<'_> {
     }
     /// The minimap a native mod shows: set `minimap` when it is none yet.
     pub(super) fn native_minimap(&self, minimap: &mut Option<NativeMinimap>) {
+        {
+            fn minimap_view(
+                game: &crate::game::Game<'_>,
+                minimap: &mut Option<crate::game::native_hooks::NativeMinimap>,
+            ) {
+                use crate::game::official_minimap as m;
+                use horizon_client::extras::Corner;
+                use horizon_client::extras_hud::minimap_coordinates::COORDINATES;
+                COORDINATES.with(|c| *c.borrow_mut() = None);
+                horizon_client::extras_hud::minimap_coordinates::OUTLINE
+                    .with(|s| s.set((0, false)));
+                if minimap.is_some() || !game.native_on(m::ID) {
+                    return;
+                }
+                let settings = m::settings(|key| game.native_setting(m::ID, key));
+                COORDINATES
+                    .with(|c| {
+                        *c.borrow_mut() = if settings.show_coordinates {
+                            game.native_player()
+                                .map(|p| {
+                                    format!(
+                                        "{} {} {}", p.x.floor() as i64, p.y.floor() as i64, p.z
+                                        .floor() as i64
+                                    )
+                                })
+                        } else {
+                            None
+                        }
+                    });
+                horizon_client::extras_hud::minimap_coordinates::OUTLINE
+                    .with(|s| s.set((settings.outline, settings.round)));
+                let (size, blocks_per_pixel) = settings.view();
+                *minimap = Some(crate::game::native_hooks::NativeMinimap {
+                    corner: [
+                        Corner::TopLeft,
+                        Corner::TopRight,
+                        Corner::BottomLeft,
+                        Corner::BottomRight,
+                    ][settings.corner],
+                    size,
+                    blocks_per_pixel,
+                    rotate: settings.rotate,
+                    round: settings.round,
+                });
+            }
+            minimap_view(&*self, &mut *minimap)
+        };
         mod_api::dispatch_minimap(self, mod_api::mods(), minimap);
     }
     /// Register namespaced NBT component types before content loads.
@@ -2687,16 +2857,116 @@ impl Game<'_> {
     }
     /// Options > Mods lists the native mods: push yours.
     pub(super) fn native_mods(&mut self, mods: &mut Vec<NativeMod>) {
+        {
+            fn official_minimap_listed(
+                mods: &mut Vec<crate::game::native_hooks::NativeMod>,
+            ) {
+                use crate::game::official_minimap as m;
+                mods.push(crate::game::native_hooks::NativeMod {
+                    id: m::ID.into(),
+                    title: format!("{} {}", m::NAME, m::VERSION),
+                    description: m::DESCRIPTION.into(),
+                    keys: Vec::new(),
+                });
+            }
+            official_minimap_listed(&mut *mods)
+        };
+        {
+            fn zoom_listed(mods: &mut Vec<crate::game::native_hooks::NativeMod>) {
+                use crate::game::official_zoom as zoom;
+                mods.push(crate::game::native_hooks::NativeMod {
+                    id: zoom::ID.into(),
+                    title: format!("Zoom {}", zoom::VERSION),
+                    description: zoom::DESCRIPTION.into(),
+                    keys: vec![
+                        [zoom::KEY.into(), "Zoom key".into(), zoom::DEFAULT_KEY.into()]
+                    ],
+                });
+            }
+            zoom_listed(&mut *mods)
+        };
         mod_api::dispatch_mods(self, mod_api::mods(), mods);
     }
     /// The buttons of mod `mod_id`'s settings page, under its keys: push
     /// their labels when it is yours. Asked again each time the page opens
     /// and after each click.
     pub(super) fn native_settings(&mut self, mod_id: &str, buttons: &mut Vec<String>) {
+        {
+            fn official_minimap_page(
+                game: &mut crate::game::Game<'_>,
+                mod_id: &str,
+                buttons: &mut Vec<String>,
+            ) {
+                use crate::game::official_minimap as m;
+                if mod_id != m::ID {
+                    return;
+                }
+                let game = &*game;
+                buttons
+                    .extend(m::settings(|key| game.native_setting(m::ID, key)).labels());
+            }
+            official_minimap_page(&mut *self, mod_id, &mut *buttons)
+        };
+        {
+            fn zoom_page(
+                game: &mut crate::game::Game<'_>,
+                mod_id: &str,
+                buttons: &mut Vec<String>,
+            ) {
+                use crate::game::official_zoom as zoom;
+                if mod_id != zoom::ID {
+                    return;
+                }
+                let game = &*game;
+                let settings = zoom::settings(|key| game.native_setting(zoom::ID, key));
+                buttons.extend(settings.labels());
+            }
+            zoom_page(&mut *self, mod_id, &mut *buttons)
+        };
         mod_api::dispatch_settings(self, mod_api::mods(), mod_id, buttons);
     }
     /// Button `button` of mod `mod_id`'s settings page was clicked.
     pub(super) fn native_settings_click(&mut self, mod_id: &str, button: usize) {
+        {
+            fn official_minimap_click(
+                game: &mut crate::game::Game<'_>,
+                mod_id: &str,
+                button: usize,
+            ) {
+                use crate::game::official_minimap as m;
+                if mod_id != m::ID {
+                    return;
+                }
+                let mut settings = m::settings(|key| game.native_setting(m::ID, key));
+                settings.click(button);
+                m::set_settings(settings);
+                for (key, value) in settings.stored() {
+                    game.native_set_setting(m::ID, key, &value);
+                }
+            }
+            official_minimap_click(&mut *self, mod_id, button)
+        };
+        {
+            fn zoom_click(
+                game: &mut crate::game::Game<'_>,
+                mod_id: &str,
+                button: usize,
+            ) {
+                use crate::game::official_zoom as zoom;
+                if mod_id != zoom::ID {
+                    return;
+                }
+                let mut settings = zoom::settings(|key| {
+                    game.native_setting(zoom::ID, key)
+                });
+                settings.click(button);
+                zoom::set_settings(settings);
+                for (key, value) in settings.stored() {
+                    game.native_set_setting(zoom::ID, key, &value);
+                }
+            }
+            zoom_click(&mut *self, mod_id, button)
+        };
         mod_api::dispatch_settings_click(self, mod_api::mods(), mod_id, button);
     }
     /// The player did `event` on mod `mod_id`'s panel (`native_panel_items`):
@@ -2767,7 +3037,12 @@ impl Game<'_> {
         block: &str,
         container: &mut Option<ModContainer>,
     ) {
-        mod_api::dispatch_block_entity_container(self, mod_api::mods(), block, container);
+        mod_api::dispatch_block_entity_container(
+            self,
+            mod_api::mods(),
+            block,
+            container,
+        );
     }
     /// Block `block`'s block entity has fluid tanks: set `fluids` when the
     /// block is yours, in the container's shape — each tank's capacity in
@@ -2837,7 +3112,11 @@ impl Game<'_> {
     /// dropped. Clients, the window's own in single player included, get
     /// what `native_block_entity_update_tag` gives when its chunk is sent or
     /// its block changes. API 17.
-    pub(super) fn native_block_entity_tick(&mut self, pos: [i32; 3], entity: &mut ModBlockEntity) {
+    pub(super) fn native_block_entity_tick(
+        &mut self,
+        pos: [i32; 3],
+        entity: &mut ModBlockEntity,
+    ) {
         mod_api::dispatch_block_entity_tick(self, mod_api::mods(), pos, entity);
     }
     /// A consumable's effect of a mod's own kind: the item's `on_consume_effects`
@@ -2846,7 +3125,11 @@ impl Game<'_> {
     /// player is the one consuming, and the game's own effects,
     /// sounds, teleports and drops are open. An unclaimed kind does
     /// nothing. API 74.
-    pub(super) fn native_consume_effect(&mut self, kind: &str, data: &serde_json::Value) {
+    pub(super) fn native_consume_effect(
+        &mut self,
+        kind: &str,
+        data: &serde_json::Value,
+    ) {
         mod_api::dispatch_consume_effect(self, mod_api::mods(), kind, data);
     }
     /// What clients get of the block entity at `pos` when its `id` is
@@ -3029,12 +3312,10 @@ impl Game<'_> {
     pub(super) fn native_screen_opening(&self, screen: &NativeScreenView<'_>) {
         mod_api::dispatch_screen_opening(self, mod_api::mods(), screen);
     }
-
     /// A screen was observed opening or changing rectangle, at most once per frame.
     pub(super) fn native_screen_init_post(&self, screen: &NativeScreenView<'_>) {
         mod_api::dispatch_screen_init_post(self, mod_api::mods(), screen);
     }
-
     /// A screen was observed closing, at most once per frame.
     pub(super) fn native_screen_closing(&self, screen: &NativeScreenView<'_>) {
         mod_api::dispatch_screen_closing(self, mod_api::mods(), screen);
@@ -3296,7 +3577,11 @@ impl Game<'_> {
     /// rectangle, with the mouse and the partial tick. `screen` is the screen
     /// drawn this frame, which `NativeScreenView.id` comes from. Borrowed:
     /// nothing is copied per frame.
-    pub(super) fn screen_view(&self, batch: &HudBatch, screen: Screen) -> NativeScreenView<'_> {
+    pub(super) fn screen_view(
+        &self,
+        batch: &HudBatch,
+        screen: Screen,
+    ) -> NativeScreenView<'_> {
         NativeScreenView {
             id: screen.id(),
             menu: self.remote_menu_type().filter(|m| !m.is_empty()),
@@ -3312,7 +3597,10 @@ impl Game<'_> {
     /// `world_create`, `multiplayer`, `add_server`…), no menu and no menu
     /// title, the whole window as its rectangle and no slots (no menu is
     /// open). None while no title screen is up. API 326.
-    pub(super) fn title_screen_view(&self, batch: &HudBatch) -> Option<NativeScreenView<'_>> {
+    pub(super) fn title_screen_view(
+        &self,
+        batch: &HudBatch,
+    ) -> Option<NativeScreenView<'_>> {
         let title = self.title.as_ref()?;
         Some(NativeScreenView {
             id: title.mode.id(),
@@ -3331,28 +3619,17 @@ impl Game<'_> {
         if screen != Screen::Inventory && screen != Screen::Creative {
             return [0.0, 0.0, batch.width, batch.height];
         }
-        // The window the game itself draws (`container_image`): the merchant
-        // and the beacon are wider and shifted, creative is its own size.
         let image = self.container_image(batch);
-        [
-            image.left as f32,
-            image.top as f32,
-            image.width as f32,
-            image.height as f32,
-        ]
+        [image.left as f32, image.top as f32, image.width as f32, image.height as f32]
     }
     pub(super) fn track_drag_button(&mut self, button: MouseButton, pressed: bool) {
-        // Any release ends the drag, as vanilla's `MouseHandler.onButton` clears `activeButton`:
-        // left down, right down, left up sends no drag while right is still held.
         self.drag_button = pressed.then_some(button);
     }
     pub(super) fn screen_mouse_dragged(&self, previous: (f32, f32)) -> bool {
         if self.pad_synthetic_input() || self.cursor == previous {
             return false;
         }
-        let Some(button) = self
-            .drag_button
-            .filter(|b| self.physical_buttons.contains(b))
+        let Some(button) = self.drag_button.filter(|b| self.physical_buttons.contains(b))
         else {
             return false;
         };
@@ -3376,9 +3653,7 @@ impl Game<'_> {
     /// dialog or a prompt drawn over gameplay), and no connect or world load
     /// is in progress. The one gate they all ask before they fire.
     pub(super) fn screen_hooks_open(&self) -> bool {
-        self.renderer.is_some()
-            && !self.screen_over_playing()
-            && !self.remote_loading()
+        self.renderer.is_some() && !self.screen_over_playing() && !self.remote_loading()
             && (self.screen != Screen::Playing || self.title.is_some())
     }
     /// The open screen as an input hook sees it (`NativeScreenView`), or None
@@ -3446,11 +3721,14 @@ impl Game<'_> {
             return Some(text.to_owned());
         };
         let modifiers = super::glfw_modifiers(self.modifiers);
-        screen_text_hooked(text, |c| {
-            let mut canceled = false;
-            self.native_screen_char_typed_pre(&screen, c, modifiers, &mut canceled);
-            canceled
-        })
+        screen_text_hooked(
+            text,
+            |c| {
+                let mut canceled = false;
+                self.native_screen_char_typed_pre(&screen, c, modifiers, &mut canceled);
+                canceled
+            },
+        )
     }
     /// A key press's characters (`ScreenEvent.CharacterTyped.Pre`, vanilla's
     /// `KeyboardHandler.charTyped`), dispatched once the screen has acted on
@@ -3468,18 +3746,19 @@ impl Game<'_> {
             return;
         };
         let modifiers = super::glfw_modifiers(self.modifiers);
-        let Some(text) = chars_to_type(text, |c| {
-            let mut canceled = false;
-            self.native_screen_char_typed_pre(&screen, c, modifiers, &mut canceled);
-            canceled
-        }) else {
+        let Some(text) = chars_to_type(
+            text,
+            |c| {
+                let mut canceled = false;
+                self.native_screen_char_typed_pre(&screen, c, modifiers, &mut canceled);
+                canceled
+            },
+        ) else {
             return;
         };
-        // A held edit modifier makes a shortcut of the key, not text.
         if !self.types_text() {
             return;
         }
-        // `Err` only says no text box of the screen takes the characters.
         let _ = self.type_chars_into_screen(&text);
     }
     /// A left or right (`right`) press at `at` (GUI pixels from the screen's
@@ -3495,7 +3774,15 @@ impl Game<'_> {
         right: bool,
         button: &mut Option<i32>,
     ) {
-        mod_api::dispatch_screen_click(self, mod_api::mods(), block, data, at, right, button);
+        mod_api::dispatch_screen_click(
+            self,
+            mod_api::mods(),
+            block,
+            data,
+            at,
+            right,
+            button,
+        );
     }
     /// The tooltip at `at` (as in `native_screen_click`) on block `block`'s
     /// screen, a mod's, over no item: push its lines when it is over
@@ -3533,7 +3820,14 @@ impl Game<'_> {
         id: i32,
         carried: &mut Option<ItemStack>,
     ) {
-        mod_api::dispatch_menu_button_v2(self, mod_api::mods(), pos, entity, id, carried);
+        mod_api::dispatch_menu_button_v2(
+            self,
+            mod_api::mods(),
+            pos,
+            entity,
+            id,
+            carried,
+        );
     }
     /// A player shift-clicked slot `slot` of the menu of the mod block
     /// entity at `pos` (`AbstractContainerMenu.quickMoveStack`, the method a
@@ -3584,7 +3878,10 @@ impl Game<'_> {
     /// server, a LAN host, single player's server thread); every player's
     /// chat box then completes them as vanilla's, within their level. A
     /// name vanilla has is left out. API 8.
-    pub(super) fn native_register_commands(&mut self, commands: &mut Vec<NativeCommand>) {
+    pub(super) fn native_register_commands(
+        &mut self,
+        commands: &mut Vec<NativeCommand>,
+    ) {
         mod_api::dispatch_register_commands(self, mod_api::mods(), commands);
     }
     /// A player's command on the server (`Commands.performCommand`),
@@ -3678,7 +3975,15 @@ impl Game<'_> {
         pos: Option<[i32; 3]>,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_container_opened(self, mod_api::mods(), player, name, kind, pos, cancel);
+        mod_api::dispatch_container_opened(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            kind,
+            pos,
+            cancel,
+        );
     }
     /// A creative-mode player sets a slot of their inventory from the
     /// creative screen (`ServerGamePacketListenerImpl.handleSetCreativeModeSlot`):
@@ -3768,7 +4073,14 @@ impl Game<'_> {
         from: &str,
         to: &str,
     ) {
-        mod_api::dispatch_player_changed_dimension(self, mod_api::mods(), player, name, from, to);
+        mod_api::dispatch_player_changed_dimension(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            from,
+            to,
+        );
     }
     /// A player's client started (`flying`) or stopped flying (vanilla's
     /// `handlePlayerAbilities`, which honours it only for a player who may
@@ -3788,12 +4100,30 @@ impl Game<'_> {
         flying: bool,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_player_toggle_flight(self, mod_api::mods(), player, name, flying, cancel);
+        mod_api::dispatch_player_toggle_flight(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            flying,
+            cancel,
+        );
     }
     /// A guest's client changed sneaking in its player input packet, after the hub applied the new state.
     /// The guest's state is swapped in. Server-side. 351.
-    pub(super) fn native_player_toggle_sneak(&mut self, player: u128, name: &str, sneaking: bool) {
-        mod_api::dispatch_player_toggle_sneak(self, mod_api::mods(), player, name, sneaking);
+    pub(super) fn native_player_toggle_sneak(
+        &mut self,
+        player: u128,
+        name: &str,
+        sneaking: bool,
+    ) {
+        mod_api::dispatch_player_toggle_sneak(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            sneaking,
+        );
     }
     /// A player finished editing a sign: `ServerGamePacketListenerImpl.updateSignText`
     /// has taken their update packet and every check has passed (they were
@@ -3871,7 +4201,11 @@ impl Game<'_> {
     /// player-only helpers give nothing; `native_feedback` answers on the
     /// console. A name no mod registered goes to vanilla's dispatcher as
     /// before. 99.
-    pub(super) fn native_perform_console_command(&mut self, command: &str, ran: &mut bool) {
+    pub(super) fn native_perform_console_command(
+        &mut self,
+        command: &str,
+        ran: &mut bool,
+    ) {
         mod_api::dispatch_perform_console_command(self, mod_api::mods(), command, ran);
     }
     /// A server player's ender pearl landed and is about to teleport them
@@ -3984,7 +4318,14 @@ impl Game<'_> {
         cancel: &mut bool,
         reason: &mut Option<Text>,
     ) {
-        mod_api::dispatch_player_login(self, mod_api::mods(), player, name, reason, cancel);
+        mod_api::dispatch_player_login(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            reason,
+            cancel,
+        );
     }
     /// The command tree a server sends a player (NeoForge's and Paper's
     /// "commands sent to a player" stage): when they join and when their
@@ -4006,7 +4347,13 @@ impl Game<'_> {
         name: &str,
         names: &mut Vec<String>,
     ) {
-        mod_api::dispatch_player_commands_sent(self, mod_api::mods(), player, name, names);
+        mod_api::dispatch_player_commands_sent(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            names,
+        );
     }
     /// A server player's sprint started or stopped: their client sent
     /// `START_SPRINTING` or `STOP_SPRINTING` (the sprint key, a double tap
@@ -4017,7 +4364,12 @@ impl Game<'_> {
     /// hunger, a wall) is not reported. The player's state is swapped in, so
     /// the helpers and `native_tell` work. Once for each change, on a server.
     /// 173.
-    pub(super) fn native_player_sprint(&mut self, player: u128, name: &str, sprinting: bool) {
+    pub(super) fn native_player_sprint(
+        &mut self,
+        player: u128,
+        name: &str,
+        sprinting: bool,
+    ) {
         mod_api::dispatch_player_sprint(self, mod_api::mods(), player, name, sprinting);
     }
     /// A server player's client answered a resource pack in play (vanilla's
@@ -4030,8 +4382,19 @@ impl Game<'_> {
     /// (`resource-pack` in `server.properties`) is answered before the
     /// player has joined, and those answers are not heard. Once for each
     /// answer, on a server. 174.
-    pub(super) fn native_resource_pack_status(&mut self, player: u128, name: &str, status: i32) {
-        mod_api::dispatch_resource_pack_status(self, mod_api::mods(), player, name, status);
+    pub(super) fn native_resource_pack_status(
+        &mut self,
+        player: u128,
+        name: &str,
+        status: i32,
+    ) {
+        mod_api::dispatch_resource_pack_status(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            status,
+        );
     }
     /// A server player places a hanging entity: an item frame
     /// (`minecraft:item_frame`, `minecraft:glow_item_frame`), a painting
@@ -4053,7 +4416,15 @@ impl Game<'_> {
         pos: [i32; 3],
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_hanging_place(self, mod_api::mods(), player, name, kind, pos, cancel);
+        mod_api::dispatch_hanging_place(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            kind,
+            pos,
+            cancel,
+        );
     }
     /// An item frame (`minecraft:item_frame`, `minecraft:glow_item_frame`) or
     /// a painting (`minecraft:painting`), `kind` its entity type and `pos` the
@@ -4072,7 +4443,14 @@ impl Game<'_> {
         pos: [i32; 3],
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_hanging_break(self, mod_api::mods(), player, kind, pos, cancel);
+        mod_api::dispatch_hanging_break(
+            self,
+            mod_api::mods(),
+            player,
+            kind,
+            pos,
+            cancel,
+        );
     }
     /// A server player empties a bucket at `pos` (`fluid`: `minecraft:water`,
     /// `minecraft:lava`, `minecraft:powder_snow`; a fish or axolotl bucket
@@ -4092,7 +4470,15 @@ impl Game<'_> {
         fluid: &str,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_bucket_empty(self, mod_api::mods(), player, name, pos, fluid, cancel);
+        mod_api::dispatch_bucket_empty(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            fluid,
+            cancel,
+        );
     }
     /// TNT at `pos` is about to be lit (primed): a flint and steel or a fire
     /// charge on it, fire burning it, a redstone signal, an arrow, or a
@@ -4171,10 +4557,22 @@ impl Game<'_> {
         pos: [i32; 3],
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_player_bed_enter(self, mod_api::mods(), player, name, pos, cancel);
+        mod_api::dispatch_player_bed_enter(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            cancel,
+        );
     }
     /// while a guest packet is handled. 252.
-    pub(super) fn native_player_bed_leave(&mut self, player: u128, name: &str, pos: [i32; 3]) {
+    pub(super) fn native_player_bed_leave(
+        &mut self,
+        player: u128,
+        name: &str,
+        pos: [i32; 3],
+    ) {
         mod_api::dispatch_player_bed_leave(self, mod_api::mods(), player, name, pos);
     }
     /// A server player's book edit or signing packet is about to be applied.
@@ -4230,7 +4628,13 @@ impl Game<'_> {
         name: &str,
         advancement: &str,
     ) {
-        mod_api::dispatch_player_advancement_done(self, mod_api::mods(), player, name, advancement);
+        mod_api::dispatch_player_advancement_done(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            advancement,
+        );
     }
     /// A criterion of a server player's advancement was granted or revoked,
     /// after its progress changed and before any completion rewards, except
@@ -4288,7 +4692,12 @@ impl Game<'_> {
     /// added. The player's state is not swapped in, so helpers that look them up
     /// through `self.lan` may find nothing while a guest packet is handled.
     /// Server-side. 260.
-    pub(super) fn native_player_exp_change(&mut self, player: u128, name: &str, amount: &mut i32) {
+    pub(super) fn native_player_exp_change(
+        &mut self,
+        player: u128,
+        name: &str,
+        amount: &mut i32,
+    ) {
         mod_api::dispatch_player_exp_change(self, mod_api::mods(), player, name, amount);
     }
     /// An item cooldown is about to start for a server player. `item` is the
@@ -4413,7 +4822,14 @@ impl Game<'_> {
         state: i32,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_player_fish(self, mod_api::mods(), player, name, state, cancel);
+        mod_api::dispatch_player_fish(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            state,
+            cancel,
+        );
     }
     /// A sculk sensor or shrieker received a vibration for `event` at `pos`.
     /// Set `cancel` to suppress its response. Server-side.
@@ -4446,7 +4862,14 @@ impl Game<'_> {
         entity: u32,
         kind: &str,
     ) {
-        mod_api::dispatch_block_shear_entity(self, mod_api::mods(), dimension, pos, entity, kind);
+        mod_api::dispatch_block_shear_entity(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            entity,
+            kind,
+        );
     }
     /// A dispenser equipped `item` on the first eligible `target` in front
     /// of its block at `pos`. `target` is `player`, `mob` or `armor_stand`.
@@ -4459,7 +4882,14 @@ impl Game<'_> {
         item: &str,
         target: &str,
     ) {
-        mod_api::dispatch_block_dispense_armor(self, mod_api::mods(), dimension, pos, item, target);
+        mod_api::dispatch_block_dispense_armor(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            item,
+            target,
+        );
     }
     /// A brewing stand at `pos` began brewing `ingredient`, after fuel and the timer were set. Server-side. 200.
     pub(super) fn native_brewing_start(&self, pos: [i32; 3], ingredient: &str) {
@@ -4500,22 +4930,31 @@ impl Game<'_> {
         pos: [i32; 3],
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_inventory_block_start(self, mod_api::mods(), player, name, pos, cancel);
+        mod_api::dispatch_inventory_block_start(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            cancel,
+        );
     }
-
     /// A sculk catalyst at `pos` has begun blooming after taking experience.
     /// The catalyst block state has changed. Server-side.
     /// 296.
     pub(super) fn native_sculk_bloom(&mut self, dimension: &str, pos: [i32; 3]) {
         mod_api::dispatch_sculk_bloom(self, mod_api::mods(), dimension, pos);
     }
-
     /// A projectile hit the target block at `pos`, which now has `strength`
     /// output power. Server-side. 299.
-    pub(super) fn native_target_hit(&mut self, dimension: &str, pos: [i32; 3], strength: i32) {
+    pub(super) fn native_target_hit(
+        &mut self,
+        dimension: &str,
+        pos: [i32; 3],
+        strength: i32,
+    ) {
         mod_api::dispatch_target_hit(self, mod_api::mods(), dimension, pos, strength);
     }
-
     /// A vault at `pos` changed to `state`. Its block state is updated.
     /// Server-side. 303.
     pub(super) fn native_vault_change_state(
@@ -4524,9 +4963,14 @@ impl Game<'_> {
         pos: [i32; 3],
         state: &str,
     ) {
-        mod_api::dispatch_vault_change_state(self, mod_api::mods(), dimension, pos, state);
+        mod_api::dispatch_vault_change_state(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            state,
+        );
     }
-
     /// A dispenser at `pos` failed to dispense `item`. Server-side.
     /// 192.
     pub(super) fn native_block_failed_dispense(
@@ -4535,9 +4979,14 @@ impl Game<'_> {
         pos: [i32; 3],
         item: &str,
     ) {
-        mod_api::dispatch_block_failed_dispense(self, mod_api::mods(), dimension, pos, item);
+        mod_api::dispatch_block_failed_dispense(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            item,
+        );
     }
-
     /// A beacon at `pos` activated or deactivated after its beam was checked.
     /// `active` says whether it now has a complete pyramid. Server-side.
     /// 184.
@@ -4547,9 +4996,14 @@ impl Game<'_> {
         pos: [i32; 3],
         active: bool,
     ) {
-        mod_api::dispatch_beacon_state_change(self, mod_api::mods(), dimension, pos, active);
+        mod_api::dispatch_beacon_state_change(
+            self,
+            mod_api::mods(),
+            dimension,
+            pos,
+            active,
+        );
     }
-
     /// An anvil at `pos` took damage, changing its block from `from` to `to`.
     /// `to` is air when the anvil broke. Server-side.
     /// 183.
@@ -4562,7 +5016,6 @@ impl Game<'_> {
     ) {
         mod_api::dispatch_anvil_damaged(self, mod_api::mods(), dimension, pos, from, to);
     }
-
     /// A server guest's block-breaking animation changed to `progress` at
     /// `pos` (0 through 9). 186.
     pub(super) fn native_block_break_progress_update(
@@ -4581,7 +5034,6 @@ impl Game<'_> {
             progress,
         );
     }
-
     /// A guest's block inventory lock check at `pos`. `locked` is the
     /// vanilla result and may be changed. The guest's state is not swapped in.
     /// 195.
@@ -4592,15 +5044,30 @@ impl Game<'_> {
         pos: [i32; 3],
         locked: &mut bool,
     ) {
-        mod_api::dispatch_block_lock_check(self, mod_api::mods(), player, name, pos, locked);
+        mod_api::dispatch_block_lock_check(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            locked,
+        );
     }
-
     /// A server player reset their attack strength by swinging (`handlePunch`).
     /// The swing and reset have already happened. The player's state is not
     /// swapped in, and helpers looking them up through `self.lan` may find
     /// nothing during a guest packet. Server-side. 250.
-    pub(super) fn native_player_attack_cooldown_reset(&mut self, player: u128, name: &str) {
-        mod_api::dispatch_player_attack_cooldown_reset(self, mod_api::mods(), player, name);
+    pub(super) fn native_player_attack_cooldown_reset(
+        &mut self,
+        player: u128,
+        name: &str,
+    ) {
+        mod_api::dispatch_player_attack_cooldown_reset(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+        );
     }
     /// A server player caught a mob in a bucket, after it was removed and the
     /// filled bucket was given. Helpers looking up the guest through
@@ -4654,8 +5121,19 @@ impl Game<'_> {
     /// left-handed. Their state is not swapped in, and helpers looking them up through `self.lan`
     /// may find nothing during guest packet handling. Server-side.
     /// 255.
-    pub(super) fn native_player_change_main_hand(&mut self, player: u128, name: &str, left: bool) {
-        mod_api::dispatch_player_change_main_hand(self, mod_api::mods(), player, name, left);
+    pub(super) fn native_player_change_main_hand(
+        &mut self,
+        player: u128,
+        name: &str,
+        left: bool,
+    ) {
+        mod_api::dispatch_player_change_main_hand(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            left,
+        );
     }
     /// A server player threw an egg, after its projectile was launched and
     /// the use was applied. Helpers looking up the guest through `self.lan`
@@ -4721,7 +5199,14 @@ impl Game<'_> {
         pos: [i32; 3],
         book: &str,
     ) {
-        mod_api::dispatch_player_take_lectern_book(self, mod_api::mods(), player, name, pos, book);
+        mod_api::dispatch_player_take_lectern_book(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            book,
+        );
     }
     /// A server player changed the page of a lectern, after its page and
     /// redstone pulse changed. `page` is the zero-based new page. Helpers
@@ -4794,7 +5279,12 @@ impl Game<'_> {
     /// `entity_id` is the merchant network id. Helpers looking up the guest
     /// through `self.lan` may find nothing during packet handling. Server-side.
     /// 283.
-    pub(super) fn native_player_trade(&mut self, player: u128, name: &str, entity_id: u32) {
+    pub(super) fn native_player_trade(
+        &mut self,
+        player: u128,
+        name: &str,
+        entity_id: u32,
+    ) {
         mod_api::dispatch_player_trade(self, mod_api::mods(), player, name, entity_id);
     }
     /// A server player traded with a villager or a wandering trader
@@ -4813,14 +5303,31 @@ impl Game<'_> {
         kind: &str,
         offer: &MerchantOffer,
     ) {
-        mod_api::dispatch_trade_with_villager(self, mod_api::mods(), merchant, kind, offer);
+        mod_api::dispatch_trade_with_villager(
+            self,
+            mod_api::mods(),
+            merchant,
+            kind,
+            offer,
+        );
     }
     /// A server player's shield was disabled by a blocked melee hit. The
     /// shield cooldown is set immediately after this call. Helpers looking up
     /// the guest through `self.lan` may find nothing during packet handling.
     /// Server-side. 276.
-    pub(super) fn native_player_shield_disable(&mut self, player: u128, name: &str, ticks: u32) {
-        mod_api::dispatch_player_shield_disable(self, mod_api::mods(), player, name, ticks);
+    pub(super) fn native_player_shield_disable(
+        &mut self,
+        player: u128,
+        name: &str,
+        ticks: u32,
+    ) {
+        mod_api::dispatch_player_shield_disable(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            ticks,
+        );
     }
     /// A server player selected a loom pattern, after the loom menu accepted
     /// the button. `pattern` is the zero-based button index. Helpers looking
@@ -4832,7 +5339,13 @@ impl Game<'_> {
         name: &str,
         pattern: i32,
     ) {
-        mod_api::dispatch_player_loom_pattern_select(self, mod_api::mods(), player, name, pattern);
+        mod_api::dispatch_player_loom_pattern_select(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pattern,
+        );
     }
     /// A server player named a mob with a name tag, after its name and
     /// persistence changed and the tag was consumed. Helpers looking up the
@@ -4865,7 +5378,14 @@ impl Game<'_> {
         pos: [i32; 3],
         front: bool,
     ) {
-        mod_api::dispatch_player_open_sign(self, mod_api::mods(), player, name, pos, front);
+        mod_api::dispatch_player_open_sign(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            front,
+        );
     }
     /// A server player picked up an arrow after it was removed and its pickup
     /// was applied. `item` is the arrow's pickup item id. Guest lookup helpers
@@ -4878,7 +5398,14 @@ impl Game<'_> {
         entity_id: u32,
         item: &str,
     ) {
-        mod_api::dispatch_player_pickup_arrow(self, mod_api::mods(), player, name, entity_id, item);
+        mod_api::dispatch_player_pickup_arrow(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            entity_id,
+            item,
+        );
     }
     /// A server player selected a stonecutter recipe, after the menu accepted
     /// its button. `recipe` is the zero-based button index. Guest lookup
@@ -4918,7 +5445,12 @@ impl Game<'_> {
     /// A server applied `velocity` to a player, when syncing changed motion to
     /// that player's client. Guest lookup helpers may find nothing.
     /// 285.
-    pub(super) fn native_player_velocity(&mut self, player: u128, name: &str, velocity: [f64; 3]) {
+    pub(super) fn native_player_velocity(
+        &mut self,
+        player: u128,
+        name: &str,
+        velocity: [f64; 3],
+    ) {
         mod_api::dispatch_player_velocity(self, mod_api::mods(), player, name, velocity);
     }
     /// A server player removed an entity's leash, after it was cleared.
@@ -4930,7 +5462,13 @@ impl Game<'_> {
         name: &str,
         entity_id: u32,
     ) {
-        mod_api::dispatch_player_unleash_entity(self, mod_api::mods(), player, name, entity_id);
+        mod_api::dispatch_player_unleash_entity(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            entity_id,
+        );
     }
     /// A server player toggled an ageable mob's age lock with a golden
     /// dandelion, after the lock and item use changed. 282.
@@ -4970,7 +5508,12 @@ impl Game<'_> {
     /// A server player filled an empty map, after the filled map and its saved
     /// data were created. Guest lookup helpers may find nothing during packet
     /// handling. Server-side. 266.
-    pub(super) fn native_player_map_filled(&mut self, player: u128, name: &str, map_id: i32) {
+    pub(super) fn native_player_map_filled(
+        &mut self,
+        player: u128,
+        name: &str,
+        map_id: i32,
+    ) {
         mod_api::dispatch_player_map_filled(self, mod_api::mods(), player, name, map_id);
     }
     /// A server player is about to travel through an End gateway at `gateway`.
@@ -5023,13 +5566,30 @@ impl Game<'_> {
         name: &str,
         ticks: u32,
     ) {
-        mod_api::dispatch_player_exp_cooldown_change(self, mod_api::mods(), player, name, ticks);
+        mod_api::dispatch_player_exp_cooldown_change(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            ticks,
+        );
     }
     /// A server player changed their client language option to `locale`.
     /// The player's state may not be found through `self.lan` during a guest
     /// packet. Server-side. 264.
-    pub(super) fn native_player_locale_change(&mut self, player: u128, name: &str, locale: &str) {
-        mod_api::dispatch_player_locale_change(self, mod_api::mods(), player, name, locale);
+    pub(super) fn native_player_locale_change(
+        &mut self,
+        player: u128,
+        name: &str,
+        locale: &str,
+    ) {
+        mod_api::dispatch_player_locale_change(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            locale,
+        );
     }
     /// A server entity was moved by a same-level teleport command, after its
     /// position changed. `entity` is its network id; `from` and `to` are
@@ -5043,16 +5603,26 @@ impl Game<'_> {
         from: [f64; 3],
         to: [f64; 3],
     ) {
-        mod_api::dispatch_entity_teleport(self, mod_api::mods(), dimension, entity, from, to);
+        mod_api::dispatch_entity_teleport(
+            self,
+            mod_api::mods(),
+            dimension,
+            entity,
+            from,
+            to,
+        );
     }
-
     /// A server entity finished its portal wait and is beginning to leave
     /// `dimension` through `pos`. The destination follows the portal rules.
     /// 217.
-    pub(super) fn native_entity_portal(&mut self, dimension: &str, entity: u32, pos: [i32; 3]) {
+    pub(super) fn native_entity_portal(
+        &mut self,
+        dimension: &str,
+        entity: u32,
+        pos: [i32; 3],
+    ) {
         mod_api::dispatch_entity_portal(self, mod_api::mods(), dimension, entity, pos);
     }
-
     /// A server projectile was added to the level. `player` is set only for
     /// a player launch; other sources have an empty `name`. 293.
     pub(super) fn native_projectile_launch(
@@ -5062,9 +5632,15 @@ impl Game<'_> {
         entity: u32,
         kind: &str,
     ) {
-        mod_api::dispatch_projectile_launch(self, mod_api::mods(), player, name, entity, kind);
+        mod_api::dispatch_projectile_launch(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            entity,
+            kind,
+        );
     }
-
     /// A player bow or crossbow launched an arrow with `force`, after the
     /// projectile entered the level. 219.
     pub(super) fn native_entity_shoot_bow(
@@ -5074,15 +5650,31 @@ impl Game<'_> {
         projectile: u32,
         force: f32,
     ) {
-        mod_api::dispatch_entity_shoot_bow(self, mod_api::mods(), player, name, projectile, force);
+        mod_api::dispatch_entity_shoot_bow(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            projectile,
+            force,
+        );
     }
-
     /// A guest's fall flying state changed on the server. The change has
     /// already been applied. 222.
-    pub(super) fn native_entity_toggle_glide(&mut self, player: u128, name: &str, gliding: bool) {
-        mod_api::dispatch_entity_toggle_glide(self, mod_api::mods(), player, name, gliding);
+    pub(super) fn native_entity_toggle_glide(
+        &mut self,
+        player: u128,
+        name: &str,
+        gliding: bool,
+    ) {
+        mod_api::dispatch_entity_toggle_glide(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            gliding,
+        );
     }
-
     /// A guest player's synchronized pose changed from `from` to `to`.
     /// 218.
     pub(super) fn native_entity_pose_change(
@@ -5092,27 +5684,46 @@ impl Game<'_> {
         from: &str,
         to: &str,
     ) {
-        mod_api::dispatch_entity_pose_change(self, mod_api::mods(), player, name, from, to);
+        mod_api::dispatch_entity_pose_change(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            from,
+            to,
+        );
     }
-
     /// A dropped item entity was successfully added to the server level.
     /// 234.
-    pub(super) fn native_item_spawn(&mut self, entity: u32, item: &str, count: i32, pos: [f64; 3]) {
+    pub(super) fn native_item_spawn(
+        &mut self,
+        entity: u32,
+        item: &str,
+        count: i32,
+        pos: [f64; 3],
+    ) {
         mod_api::dispatch_item_spawn(self, mod_api::mods(), entity, item, count, pos);
     }
-
     /// A mob became tamed after its owner and persistent state were set.
     /// 220.
-    pub(super) fn native_entity_tame(&mut self, entity: u32, kind: &str, owner: Option<u128>) {
+    pub(super) fn native_entity_tame(
+        &mut self,
+        entity: u32,
+        kind: &str,
+        owner: Option<u128>,
+    ) {
         mod_api::dispatch_entity_tame(self, mod_api::mods(), entity, kind, owner);
     }
-
     /// Two mobs completed a breeding action. `child` is absent when vanilla
     /// lays an egg instead of creating a baby. 213.
-    pub(super) fn native_entity_breed(&mut self, parent: u32, partner: u32, child: Option<u32>) {
+    pub(super) fn native_entity_breed(
+        &mut self,
+        parent: u32,
+        partner: u32,
+        child: Option<u32>,
+    ) {
         mod_api::dispatch_entity_breed(self, mod_api::mods(), parent, partner, child);
     }
-
     /// A furnace at `pos` began cooking `item` (its cooking timer advanced
     /// from zero). Server-side.
     /// 230.
@@ -5142,7 +5753,15 @@ impl Game<'_> {
         item: &str,
         count: u32,
     ) {
-        mod_api::dispatch_furnace_extract(self, mod_api::mods(), player, name, pos, item, count);
+        mod_api::dispatch_furnace_extract(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            item,
+            count,
+        );
     }
     /// A server player applied an enchantment at `pos`; `item` is the finished item and `levels` the levels charged. The player's state is not swapped in. 209.
     pub(super) fn native_enchant_item(
@@ -5153,7 +5772,15 @@ impl Game<'_> {
         item: &ItemStack,
         levels: i32,
     ) {
-        mod_api::dispatch_enchant_item(self, mod_api::mods(), player, name, pos, item, levels);
+        mod_api::dispatch_enchant_item(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            item,
+            levels,
+        );
     }
     /// Enchanting offers were calculated for a server player at `pos`. Change `costs` before they are sent to the menu. 291.
     pub(super) fn native_prepare_item_enchant(
@@ -5163,7 +5790,14 @@ impl Game<'_> {
         pos: [i32; 3],
         costs: &mut [i32; 3],
     ) {
-        mod_api::dispatch_prepare_item_enchant(self, mod_api::mods(), player, name, pos, costs);
+        mod_api::dispatch_prepare_item_enchant(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            costs,
+        );
     }
     /// An anvil result was prepared for a server player at `pos`. Change `result` or its level `cost` before it is sent. 288.
     pub(super) fn native_prepare_anvil(
@@ -5174,7 +5808,15 @@ impl Game<'_> {
         result: &mut Option<ItemStack>,
         cost: &mut i32,
     ) {
-        mod_api::dispatch_prepare_anvil(self, mod_api::mods(), player, name, pos, cost, result);
+        mod_api::dispatch_prepare_anvil(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            cost,
+            result,
+        );
     }
     /// A player took an anvil's result at `pos` (`AnvilCraftEvent.Pre`), before the levels are charged, the inputs used up and the anvil worn. `craft` holds the inputs and the result as they were before. Set `cancel` to refuse the take: the result stays in its slot and the inputs, levels, inventory and cursor are as before the click. 328.
     pub(super) fn native_anvil_craft_pre(
@@ -5185,7 +5827,15 @@ impl Game<'_> {
         craft: &horizon_client::menu::AnvilCraft,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_anvil_craft_pre(self, mod_api::mods(), player, name, pos, craft, cancel);
+        mod_api::dispatch_anvil_craft_pre(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            craft,
+            cancel,
+        );
     }
     /// A player took an anvil's result at `pos` and the levels, inputs and anvil wear are done (`AnvilCraftEvent.Post`); a broken anvil is already air. `craft` holds the inputs and the result as they were before. Not called when `native_anvil_craft_pre` cancelled. 327.
     pub(super) fn native_anvil_craft_post(
@@ -5195,7 +5845,14 @@ impl Game<'_> {
         pos: [i32; 3],
         craft: &horizon_client::menu::AnvilCraft,
     ) {
-        mod_api::dispatch_anvil_craft_post(self, mod_api::mods(), player, name, pos, craft);
+        mod_api::dispatch_anvil_craft_post(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            craft,
+        );
     }
     /// A grindstone result was prepared for a server player at `pos`. Change it before it is sent. 289.
     pub(super) fn native_prepare_grindstone(
@@ -5205,7 +5862,14 @@ impl Game<'_> {
         pos: [i32; 3],
         result: &mut Option<ItemStack>,
     ) {
-        mod_api::dispatch_prepare_grindstone(self, mod_api::mods(), player, name, pos, result);
+        mod_api::dispatch_prepare_grindstone(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            result,
+        );
     }
     /// A smithing result was prepared for a server player at `pos`. Change it before it is sent. 292.
     pub(super) fn native_prepare_smithing(
@@ -5215,7 +5879,14 @@ impl Game<'_> {
         pos: [i32; 3],
         result: &mut Option<ItemStack>,
     ) {
-        mod_api::dispatch_prepare_smithing(self, mod_api::mods(), player, name, pos, result);
+        mod_api::dispatch_prepare_smithing(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            result,
+        );
     }
     /// A crafting-grid result was prepared for a server player; `pos` is the crafting table, or None for the inventory grid. Change `result` before it is sent. 290.
     pub(super) fn native_prepare_item_craft(
@@ -5225,7 +5896,14 @@ impl Game<'_> {
         pos: Option<[i32; 3]>,
         result: &mut Option<ItemStack>,
     ) {
-        mod_api::dispatch_prepare_item_craft(self, mod_api::mods(), player, name, pos, result);
+        mod_api::dispatch_prepare_item_craft(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            pos,
+            result,
+        );
     }
     /// A server player selected trade `index` from `villager` in the trading menu. 302.
     pub(super) fn native_trade_select(
@@ -5235,7 +5913,14 @@ impl Game<'_> {
         villager: Option<u32>,
         index: usize,
     ) {
-        mod_api::dispatch_trade_select(self, mod_api::mods(), player, name, villager, index);
+        mod_api::dispatch_trade_select(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            villager,
+            index,
+        );
     }
     /// The server changed its weather parameters. `raining` and `thundering`
     /// are the requested final states. Set `cancel` to keep the previous
@@ -5256,7 +5941,6 @@ impl Game<'_> {
             cancel,
         );
     }
-
     /// The server changed its thunder state through `/weather`. Set `cancel`
     /// to keep the previous thunder state and timer. Server-side.
     /// 300.
@@ -5266,9 +5950,14 @@ impl Game<'_> {
         thundering: bool,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_thunder_change(self, mod_api::mods(), dimension, thundering, cancel);
+        mod_api::dispatch_thunder_change(
+            self,
+            mod_api::mods(),
+            dimension,
+            thundering,
+            cancel,
+        );
     }
-
     /// A server lightning bolt is about to be created. `cause` is `weather`,
     /// `trident` or `command`; `player` is the responsible player when known.
     /// Set `cancel` to prevent the bolt and its effects. 236.
@@ -5279,9 +5968,15 @@ impl Game<'_> {
         cause: &str,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_lightning_strike(self, mod_api::mods(), player, pos, cause, cancel);
+        mod_api::dispatch_lightning_strike(
+            self,
+            mod_api::mods(),
+            player,
+            pos,
+            cause,
+            cancel,
+        );
     }
-
     /// Enough players have slept through the night in level `dimension`
     /// and the clock is about to move to the morning (NeoForge's
     /// `SleepFinishedTimeEvent`, vanilla's `ServerLevel.tick` when it moves
@@ -5302,9 +5997,14 @@ impl Game<'_> {
         current: i64,
         new_time: &mut i64,
     ) {
-        mod_api::dispatch_sleep_finished_time(self, mod_api::mods(), dimension, current, new_time);
+        mod_api::dispatch_sleep_finished_time(
+            self,
+            mod_api::mods(),
+            dimension,
+            current,
+            new_time,
+        );
     }
-
     /// The overworld clock is about to jump, from sleep or `/time`. Set
     /// `cancel` to keep `from`. 301.
     pub(super) fn native_time_skip(
@@ -5315,14 +6015,20 @@ impl Game<'_> {
         cause: &str,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_time_skip(self, mod_api::mods(), dimension, from, to, cause, cancel);
+        mod_api::dispatch_time_skip(
+            self,
+            mod_api::mods(),
+            dimension,
+            from,
+            to,
+            cause,
+            cancel,
+        );
     }
-
     /// The world's spawn point changed to `pos` and `angle`. 244.
     pub(super) fn native_spawn_change(&mut self, pos: [i32; 3], angle: [f32; 2]) {
         mod_api::dispatch_spawn_change(self, mod_api::mods(), pos, angle);
     }
-
     /// A server game rule changed to its final `value`. 247.
     pub(super) fn native_world_game_rule_change(
         &mut self,
@@ -5331,20 +6037,24 @@ impl Game<'_> {
         rule: &str,
         value: &str,
     ) {
-        mod_api::dispatch_world_game_rule_change(self, mod_api::mods(), player, name, rule, value);
+        mod_api::dispatch_world_game_rule_change(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            rule,
+            value,
+        );
     }
-
     /// The server world's border bounds changed, either immediately or when
     /// its timed size change was requested. 245.
     pub(super) fn native_world_border_bounds_changed(&mut self) {
         mod_api::dispatch_world_border_bounds_changed(self, mod_api::mods());
     }
-
     /// The server world's border center changed. 246.
     pub(super) fn native_world_border_center_changed(&mut self) {
         mod_api::dispatch_world_border_center_changed(self, mod_api::mods());
     }
-
     /// A Nether portal was built for a dimension travel, or an End platform
     /// was made for an arrival. `pos` is the lower corner of the Nether
     /// portal rectangle or the End platform origin. The completed blocks are
@@ -5352,7 +6062,6 @@ impl Game<'_> {
     pub(super) fn native_portal_create(&mut self, dimension: &str, pos: [i32; 3]) {
         mod_api::dispatch_portal_create(self, mod_api::mods(), dimension, pos);
     }
-
     /// A raid wave has been spawned at `pos`; `wave` is its one-based wave
     /// number and `raiders` counts the raiders, not the mobs they ride. 294.
     pub(super) fn native_raid_spawn_wave(
@@ -5362,27 +6071,40 @@ impl Game<'_> {
         wave: i32,
         raiders: usize,
     ) {
-        mod_api::dispatch_raid_spawn_wave(self, mod_api::mods(), raid, pos, wave, raiders);
+        mod_api::dispatch_raid_spawn_wave(
+            self,
+            mod_api::mods(),
+            raid,
+            pos,
+            wave,
+            raiders,
+        );
     }
-
     /// A raid at `pos` changed to `state` (`triggered`, `victory`, `loss` or
     /// `stopped`). 295.
-    pub(super) fn native_raid_state_change(&mut self, raid: i32, pos: [i32; 3], state: &str) {
+    pub(super) fn native_raid_state_change(
+        &mut self,
+        raid: i32,
+        pos: [i32; 3],
+        state: &str,
+    ) {
         mod_api::dispatch_raid_state_change(self, mod_api::mods(), raid, pos, state);
     }
-
     /// The server completed a world save cycle. `wait` says chunk writes were
     /// flushed before returning. 306.
     pub(super) fn native_world_saved(&mut self, wait: bool) {
         mod_api::dispatch_world_saved(self, mod_api::mods(), wait);
     }
-
     /// Entities from `chunk` finished loading into the server world. `count`
     /// is the number of saved entity records read. 210.
-    pub(super) fn native_entities_load(&mut self, dimension: &str, chunk: [i32; 2], count: usize) {
+    pub(super) fn native_entities_load(
+        &mut self,
+        dimension: &str,
+        chunk: [i32; 2],
+        count: usize,
+    ) {
         mod_api::dispatch_entities_load(self, mod_api::mods(), dimension, chunk, count);
     }
-
     /// Entities in `chunk` left the active server world and were queued for
     /// saving. `count` is the number of entity records. 211.
     pub(super) fn native_entities_unload(
@@ -5391,14 +6113,18 @@ impl Game<'_> {
         chunk: [i32; 2],
         count: usize,
     ) {
-        mod_api::dispatch_entities_unload(self, mod_api::mods(), dimension, chunk, count);
+        mod_api::dispatch_entities_unload(
+            self,
+            mod_api::mods(),
+            dimension,
+            chunk,
+            count,
+        );
     }
-
     /// A generic world game event was fired at `pos`. 231.
     pub(super) fn native_game_event(&mut self, event: &str, pos: [f64; 3]) {
         mod_api::dispatch_game_event(self, mod_api::mods(), event, pos);
     }
-
     /// A guest asked to complete `command`; `suggestions` may be added to or
     /// filtered. `range` is the replaced byte range. 298.
     pub(super) fn native_tab_complete(
@@ -5419,18 +6145,15 @@ impl Game<'_> {
             suggestions,
         );
     }
-
     /// A server broadcast line is about to be logged and sent. Change `line`
     /// or set `cancel` to drop it. 201.
     pub(super) fn native_broadcast_message(&self, line: &mut Text, cancel: &mut bool) {
         mod_api::dispatch_broadcast_message(self, mod_api::mods(), line, cancel);
     }
-
     /// The dedicated server's whitelist changed to `enabled`. 305.
     pub(super) fn native_whitelist_state_update(&mut self, enabled: bool) {
         mod_api::dispatch_whitelist_state_update(self, mod_api::mods(), enabled);
     }
-
     /// A mob entered love mode after player interaction. `player` is the
     /// feeder when known. 216.
     pub(super) fn native_entity_enter_love_mode(
@@ -5439,9 +6162,14 @@ impl Game<'_> {
         kind: &str,
         player: Option<u128>,
     ) {
-        mod_api::dispatch_entity_enter_love_mode(self, mod_api::mods(), entity, kind, player);
+        mod_api::dispatch_entity_enter_love_mode(
+            self,
+            mod_api::mods(),
+            entity,
+            kind,
+            player,
+        );
     }
-
     /// A mob conversion completed; both ids and entity types are reported.
     /// 223.
     pub(super) fn native_entity_transform(
@@ -5460,39 +6188,47 @@ impl Game<'_> {
             transformed_kind,
         );
     }
-
     /// A thrown splash or lingering potion applied its hit effects.
     /// 287.
     pub(super) fn native_potion_splash(&mut self, item: &str, pos: [f64; 3]) {
         mod_api::dispatch_potion_splash(self, mod_api::mods(), item, pos);
     }
-
     /// A firework rocket completed its explosion effects. 225.
-    pub(super) fn native_firework_explode(&mut self, entity: u32, pos: [f64; 3], bursts: usize) {
+    pub(super) fn native_firework_explode(
+        &mut self,
+        entity: u32,
+        pos: [f64; 3],
+        bursts: usize,
+    ) {
         mod_api::dispatch_firework_explode(self, mod_api::mods(), entity, pos, bursts);
     }
-
     /// An experience bottle broke and its experience was awarded.
     /// 224.
     pub(super) fn native_exp_bottle(&mut self, pos: [f64; 3], experience: u32) {
         mod_api::dispatch_exp_bottle(self, mod_api::mods(), pos, experience);
     }
-
     /// A player ignited a creeper with an item. 206.
-    pub(super) fn native_creeper_ignite(&mut self, entity: u32, player: u128, item: &str) {
+    pub(super) fn native_creeper_ignite(
+        &mut self,
+        entity: u32,
+        player: u128,
+        item: &str,
+    ) {
         mod_api::dispatch_creeper_ignite(self, mod_api::mods(), entity, player, item);
     }
-
     /// Lightning charged a creeper. 207.
     pub(super) fn native_creeper_power(&mut self, entity: u32, lightning: [f64; 3]) {
         mod_api::dispatch_creeper_power(self, mod_api::mods(), entity, lightning);
     }
-
     /// A mob broke the door at `pos`. 212.
-    pub(super) fn native_entity_break_door(&mut self, entity: u32, kind: &str, pos: [i32; 3]) {
+    pub(super) fn native_entity_break_door(
+        &mut self,
+        entity: u32,
+        kind: &str,
+        pos: [i32; 3],
+    ) {
         mod_api::dispatch_entity_break_door(self, mod_api::mods(), entity, kind, pos);
     }
-
     /// A mob changed a block at `pos`, after the new state was applied.
     /// 214.
     pub(super) fn native_entity_change_block(
@@ -5503,9 +6239,16 @@ impl Game<'_> {
         from: &str,
         to: &str,
     ) {
-        mod_api::dispatch_entity_change_block(self, mod_api::mods(), entity, kind, pos, from, to);
+        mod_api::dispatch_entity_change_block(
+            self,
+            mod_api::mods(),
+            entity,
+            kind,
+            pos,
+            from,
+            to,
+        );
     }
-
     /// A bee entered the hive at `pos` and was stored there.
     /// 215.
     pub(super) fn native_entity_enter_block(
@@ -5515,15 +6258,30 @@ impl Game<'_> {
         pos: [i32; 3],
         block: &str,
     ) {
-        mod_api::dispatch_entity_enter_block(self, mod_api::mods(), entity, kind, pos, block);
+        mod_api::dispatch_entity_enter_block(
+            self,
+            mod_api::mods(),
+            entity,
+            kind,
+            pos,
+            block,
+        );
     }
-
     /// A server player finished loading the world around them after joining,
     /// respawning or changing dimension. The guest's state is not swapped in,
     /// so helpers that look them up through `self.lan` may find nothing while
     /// a guest packet is handled. Server-side. 342.
-    pub(super) fn native_player_client_loaded_world(&mut self, player: u128, name: &str) {
-        mod_api::dispatch_player_client_loaded_world(self, mod_api::mods(), player, name);
+    pub(super) fn native_player_client_loaded_world(
+        &mut self,
+        player: u128,
+        name: &str,
+    ) {
+        mod_api::dispatch_player_client_loaded_world(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+        );
     }
     /// A server player released the use-item key before the item finished
     /// being used. The guest's state is not swapped in, so helpers that look
@@ -5573,7 +6331,12 @@ impl Game<'_> {
     }
     /// A server player released a drawn bow with `arrow` selected. The guest's
     /// state is not swapped in during packet handling. 348.
-    pub(super) fn native_player_ready_arrow(&mut self, player: u128, name: &str, arrow: &str) {
+    pub(super) fn native_player_ready_arrow(
+        &mut self,
+        player: u128,
+        name: &str,
+        arrow: &str,
+    ) {
         mod_api::dispatch_player_ready_arrow(self, mod_api::mods(), player, name, arrow);
     }
     /// A server player selected a bundle item in `slot` at `index`. The guest's
@@ -5597,7 +6360,12 @@ impl Game<'_> {
     /// A server player stopped digging `pos` before the block broke, after
     /// the server cleared the dig and sent the block back to the client.
     /// The player's state is not swapped in. 329.
-    pub(super) fn native_block_damage_abort(&mut self, player: u128, name: &str, pos: [i32; 3]) {
+    pub(super) fn native_block_damage_abort(
+        &mut self,
+        player: u128,
+        name: &str,
+        pos: [i32; 3],
+    ) {
         mod_api::dispatch_block_damage_abort(self, mod_api::mods(), player, name, pos);
     }
     /// A hopper at `pos` began an item transfer attempt. This runs after its
@@ -5634,7 +6402,13 @@ impl Game<'_> {
         container: Option<[i32; 3]>,
         entity: Option<u32>,
     ) {
-        mod_api::dispatch_hopper_inventory_search(self, mod_api::mods(), hopper, container, entity);
+        mod_api::dispatch_hopper_inventory_search(
+            self,
+            mod_api::mods(),
+            hopper,
+            container,
+            entity,
+        );
     }
     /// A vault at `pos` is about to eject a loot item. 353.
     pub(super) fn native_vault_loot(&self, pos: [i32; 3], item: &str) {
@@ -5646,11 +6420,21 @@ impl Game<'_> {
     pub(super) fn native_world_border_bounds_change_finish(&mut self) {
         mod_api::dispatch_world_border_bounds_change_finish(self, mod_api::mods());
     }
-
     /// A server player launched a projectile item, after it was created.
     /// `item` is the projectile's held item. 346.
-    pub(super) fn native_player_launch_projectile(&mut self, player: u128, name: &str, item: &str) {
-        mod_api::dispatch_player_launch_projectile(self, mod_api::mods(), player, name, item);
+    pub(super) fn native_player_launch_projectile(
+        &mut self,
+        player: u128,
+        name: &str,
+        item: &str,
+    ) {
+        mod_api::dispatch_player_launch_projectile(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            item,
+        );
     }
     /// A server explosion is about to begin at `center`, with `radius` (Bukkit's
     /// `ExplosionPrimeEvent`). This is listen-only: the explosion proceeds as
@@ -5678,7 +6462,14 @@ impl Game<'_> {
         count: i32,
         pos: [f64; 3],
     ) {
-        mod_api::dispatch_entity_drop_item(self, mod_api::mods(), entity, item, count, pos);
+        mod_api::dispatch_entity_drop_item(
+            self,
+            mod_api::mods(),
+            entity,
+            item,
+            count,
+            pos,
+        );
     }
     /// A leashed mob's leash was removed, before any lead drop is handled
     /// (Bukkit's `EntityUnleashEvent`). 331.
@@ -5713,7 +6504,12 @@ impl Game<'_> {
         mod_api::dispatch_player_input(self, mod_api::mods(), player, name, flags);
     }
     /// A guest's arm swing was handled by the server. `hand` is `mainhand`. Server-side. 340.
-    pub(super) fn native_player_arm_swing(&mut self, player: u128, name: &str, hand: &str) {
+    pub(super) fn native_player_arm_swing(
+        &mut self,
+        player: u128,
+        name: &str,
+        hand: &str,
+    ) {
         mod_api::dispatch_player_arm_swing(self, mod_api::mods(), player, name, hand);
     }
     /// A guest's accepted movement made the server jump them from the ground. Server-side. 344.
@@ -5722,7 +6518,12 @@ impl Game<'_> {
     }
     /// A guest was disconnected by a server kick, after the hub recorded the rendered `reason`. The guest's state is
     /// swapped in unless they were already removed in the same poll. 345.
-    pub(super) fn native_player_kicked(&mut self, player: u128, name: &str, reason: &str) {
+    pub(super) fn native_player_kicked(
+        &mut self,
+        player: u128,
+        name: &str,
+        reason: &str,
+    ) {
         mod_api::dispatch_player_kicked(self, mod_api::mods(), player, name, reason);
     }
     /// A server player's experience level changed, after the new level was applied. 347.
@@ -5733,7 +6534,14 @@ impl Game<'_> {
         from: i32,
         to: i32,
     ) {
-        mod_api::dispatch_player_level_change(self, mod_api::mods(), player, name, from, to);
+        mod_api::dispatch_player_level_change(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            from,
+            to,
+        );
     }
     /// A click in a menu a mod opened (`native_open_menu`), which moved
     /// nothing: the menu's `slot` (its own first, then the player's
@@ -5749,7 +6557,15 @@ impl Game<'_> {
         button: i32,
         mode: i32,
     ) {
-        mod_api::dispatch_menu_clicked(self, mod_api::mods(), uuid, window, slot, button, mode);
+        mod_api::dispatch_menu_clicked(
+            self,
+            mod_api::mods(),
+            uuid,
+            window,
+            slot,
+            button,
+            mode,
+        );
     }
     /// A menu a mod opened closed: the player closed it, the server or a mod
     /// opened another, or the player left. API 10.
@@ -5763,7 +6579,11 @@ impl Game<'_> {
     /// text's own). Add, change or take out lines; `Text::legacy` reads `§`
     /// codes. Asked each frame the tooltip shows, never for one the stack
     /// hides. API 12.
-    pub(super) fn native_tooltip(&self, stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
+    pub(super) fn native_tooltip(
+        &self,
+        stack: &ItemStack,
+        lines: &mut Vec<(Text, u32)>,
+    ) {
         mod_api::dispatch_tooltip(self, mod_api::mods(), stack, lines);
     }
     /// Change a tooltip box's background and border gradient colors, as ARGB.
@@ -5787,7 +6607,11 @@ impl Game<'_> {
     /// Client-side image component for this stack's tooltip. Answer its width/height
     /// in GUI pixels; finite positive dimensions reserve space after text and any
     /// vanilla bundle component. None keeps the vanilla tooltip unchanged.
-    pub(super) fn native_tooltip_component(&self, stack: &ItemStack, size: &mut Option<[f32; 2]>) {
+    pub(super) fn native_tooltip_component(
+        &self,
+        stack: &ItemStack,
+        size: &mut Option<[f32; 2]>,
+    ) {
         mod_api::dispatch_tooltip_component(self, mod_api::mods(), stack, size);
     }
     /// Render the measured component at origin, inside the tooltip background.
@@ -5800,15 +6624,25 @@ impl Game<'_> {
         origin: [f32; 2],
         size: [f32; 2],
     ) {
-        mod_api::dispatch_tooltip_component_draw(self, mod_api::mods(), stack, batch, origin, size);
+        mod_api::dispatch_tooltip_component_draw(
+            self,
+            mod_api::mods(),
+            stack,
+            batch,
+            origin,
+            size,
+        );
     }
-
     /// The small bar `GuiGraphicsExtractor.itemDecorations` draws under an
     /// item, wherever the game shows one: `bar` arrives holding vanilla's value
     /// (the damage bar, or a bundle's fullness already applied) and may be
     /// replaced (width `0..=13`, colour `rgb`) or set to `None` to hide it.
     /// Asked each frame a stack is drawn. Client-side. 60.
-    pub(super) fn native_item_bar(&self, stack: &ItemStack, bar: &mut Option<(i32, u32)>) {
+    pub(super) fn native_item_bar(
+        &self,
+        stack: &ItemStack,
+        bar: &mut Option<(i32, u32)>,
+    ) {
         mod_api::dispatch_item_bar(self, mod_api::mods(), stack, bar);
     }
     /// Append an item's custom decorations after its default bar, cooldown and count.
@@ -5897,7 +6731,11 @@ impl Game<'_> {
     /// Asked each frame the hand draws an item in use, for an item with no
     /// pose of its own (bows, crossbows, tridents, brushes and spears keep
     /// theirs). Client-side. API 90.
-    pub(super) fn native_use_animation(&self, stack: &ItemStack, animation: &mut UseAnimation) {
+    pub(super) fn native_use_animation(
+        &self,
+        stack: &ItemStack,
+        animation: &mut UseAnimation,
+    ) {
         mod_api::dispatch_use_animation(self, mod_api::mods(), stack, animation);
     }
     /// `Player.canEat` for the food `stack`, from `Consumable.canConsume`
@@ -6062,7 +6900,14 @@ impl Game<'_> {
         charge: &mut i32,
         canceled: &mut bool,
     ) {
-        mod_api::dispatch_arrow_loose(self, mod_api::mods(), stack, has_ammo, charge, canceled);
+        mod_api::dispatch_arrow_loose(
+            self,
+            mod_api::mods(),
+            stack,
+            has_ammo,
+            charge,
+            canceled,
+        );
     }
     /// NeoForge's `CriticalHitEvent`: a player's melee hit on a living
     /// `target_kind` (`minecraft:zombie`, `minecraft:armor_stand`) that deals
@@ -6105,7 +6950,14 @@ impl Game<'_> {
         time_left: i32,
         used: &mut bool,
     ) {
-        mod_api::dispatch_release_using(self, mod_api::mods(), stack, entity, time_left, used);
+        mod_api::dispatch_release_using(
+            self,
+            mod_api::mods(),
+            stack,
+            entity,
+            time_left,
+            used,
+        );
     }
     /// A player breaks the block `state` at `pos`, once the game allowed it
     /// (the held item can break blocks, the debug stick didn't take the
@@ -6159,7 +7011,13 @@ impl Game<'_> {
         center: [f64; 3],
         blocks: &mut Vec<[i32; 3]>,
     ) {
-        mod_api::dispatch_explosion_detonate(self, mod_api::mods(), dimension, center, blocks);
+        mod_api::dispatch_explosion_detonate(
+            self,
+            mod_api::mods(),
+            dimension,
+            center,
+            blocks,
+        );
     }
     /// A player fills (`stack` an empty bucket) or empties a bucket at `pos`:
     /// `BucketItem.use`, where it asks `Level.mayInteract`. Set `canceled`
@@ -6187,13 +7045,25 @@ impl Game<'_> {
         pos: [f64; 3],
         canceled: &mut bool,
     ) {
-        mod_api::dispatch_attack_entity(self, mod_api::mods(), entity, kind, pos, canceled);
+        mod_api::dispatch_attack_entity(
+            self,
+            mod_api::mods(),
+            entity,
+            kind,
+            pos,
+            canceled,
+        );
     }
     /// A message from `player`'s client on `channel` (`mod_id:name`), within
     /// the caps (`native_net.rs`): check `channel`, and treat `data` as the
     /// player's own bytes, checked by nothing. Runs in the tick after it
     /// arrives, with no player's state swapped in. Server-side. API 40.
-    pub(super) fn native_net_from_client(&mut self, player: u128, channel: &str, data: &[u8]) {
+    pub(super) fn native_net_from_client(
+        &mut self,
+        player: u128,
+        channel: &str,
+        data: &[u8],
+    ) {
         mod_api::dispatch_net_from_client(self, mod_api::mods(), player, channel, data);
     }
     /// A message from the server on `channel` (`mod_id:name`), whose `data`
@@ -6244,7 +7114,12 @@ impl Game<'_> {
     /// change the world from a later tick. The chunks around the spawn come
     /// before `WorldOpenReady`. Not told of a chunk a client receives.
     /// Server-side. API 57.
-    pub(super) fn native_chunk_load(&mut self, dimension: &str, chunk: [i32; 2], new: bool) {
+    pub(super) fn native_chunk_load(
+        &mut self,
+        dimension: &str,
+        chunk: [i32; 2],
+        new: bool,
+    ) {
         mod_api::dispatch_chunk_load(self, mod_api::mods(), dimension, chunk, new);
     }
     /// Chunk `chunk` of `dimension` left the world (NeoForge's
@@ -6294,7 +7169,13 @@ impl Game<'_> {
         name: &str,
         directory: &std::path::Path,
     ) {
-        mod_api::dispatch_player_save_to_file(self, mod_api::mods(), player, name, directory);
+        mod_api::dispatch_player_save_to_file(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            directory,
+        );
     }
     /// A player was loaded from the world's save (NeoForge's
     /// `PlayerEvent.LoadFromFile`, `PlayerList.loadPlayerData`): their `.dat`
@@ -6310,7 +7191,13 @@ impl Game<'_> {
         name: &str,
         directory: &std::path::Path,
     ) {
-        mod_api::dispatch_player_load_from_file(self, mod_api::mods(), player, name, directory);
+        mod_api::dispatch_player_load_from_file(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            directory,
+        );
     }
     /// A player's data was copied to their new player (NeoForge's
     /// `PlayerEvent.Clone`, from `ServerPlayer.restoreFrom`): `was_death` is
@@ -6319,7 +7206,12 @@ impl Game<'_> {
     /// old and the new player share `player`. Heard before the new player is
     /// placed, on a server, with no player's state swapped in. Not
     /// cancellable.
-    pub(super) fn native_player_clone(&mut self, player: u128, name: &str, was_death: bool) {
+    pub(super) fn native_player_clone(
+        &mut self,
+        player: u128,
+        name: &str,
+        was_death: bool,
+    ) {
         mod_api::dispatch_player_clone(self, mod_api::mods(), player, name, was_death);
     }
     /// The number of players with the mod container at `pos` of `dimension`
@@ -6358,7 +7250,12 @@ impl Game<'_> {
     /// Once for each press, on a server. Not heard: the same swap made in an
     /// open inventory (hovering a slot and pressing the key, a menu click) and
     /// the host of a LAN world. 168.
-    pub(super) fn native_player_swap_hands(&mut self, player: u128, name: &str, cancel: &mut bool) {
+    pub(super) fn native_player_swap_hands(
+        &mut self,
+        player: u128,
+        name: &str,
+        cancel: &mut bool,
+    ) {
         mod_api::dispatch_player_swap_hands(self, mod_api::mods(), player, name, cancel);
     }
     /// `player` (`name`) opened a menu (NeoForge's `PlayerContainerEvent.Open`,
@@ -6535,7 +7432,14 @@ impl Game<'_> {
         pos: [f64; 3],
         natural: bool,
     ) {
-        mod_api::dispatch_mob_spawned(self, mod_api::mods(), dimension, kind, pos, natural);
+        mod_api::dispatch_mob_spawned(
+            self,
+            mod_api::mods(),
+            dimension,
+            kind,
+            pos,
+            natural,
+        );
     }
     /// An entity leaves the server level `dimension` (NeoForge's
     /// `EntityLeaveLevelEvent`): vanilla's `onTrackingEnd`, when it is removed
@@ -6548,8 +7452,19 @@ impl Game<'_> {
     /// tells every kind `native_entity_join_level` does (`kind` is the type), each
     /// once, when the game next notices it gone (the tick or action that removed
     /// it). Check `kind`. Server-side.
-    pub(super) fn native_entity_leave_level(&mut self, dimension: &str, entity: u32, kind: &str) {
-        mod_api::dispatch_entity_leave_level(self, mod_api::mods(), dimension, entity, kind);
+    pub(super) fn native_entity_leave_level(
+        &mut self,
+        dimension: &str,
+        entity: u32,
+        kind: &str,
+    ) {
+        mod_api::dispatch_entity_leave_level(
+            self,
+            mod_api::mods(),
+            dimension,
+            entity,
+            kind,
+        );
     }
     /// An entity joins the server level `dimension` (NeoForge's
     /// `EntityJoinLevelEvent`): vanilla's `PersistentEntitySectionManager.addEntity`.
@@ -6650,15 +7565,33 @@ impl Game<'_> {
         kind: &str,
         canceled: &mut bool,
     ) {
-        mod_api::dispatch_entity_tick_pre(self, mod_api::mods(), dimension, entity, kind, canceled);
+        mod_api::dispatch_entity_tick_pre(
+            self,
+            mod_api::mods(),
+            dimension,
+            entity,
+            kind,
+            canceled,
+        );
     }
     /// The entity `entity` of type `kind` ticked in the server level `dimension` (NeoForge's
     /// `EntityTickEvent.Post`): for each entity `native_entity_tick_pre` let through, after it
     /// ticked, also one that died or was removed in its tick. Mobs and items hear their Posts
     /// once the whole family has ticked; minecarts and boats right after their own tick. Server-side.
     /// API 146.
-    pub(super) fn native_entity_tick_post(&mut self, dimension: &str, entity: u32, kind: &str) {
-        mod_api::dispatch_entity_tick_post(self, mod_api::mods(), dimension, entity, kind);
+    pub(super) fn native_entity_tick_post(
+        &mut self,
+        dimension: &str,
+        entity: u32,
+        kind: &str,
+    ) {
+        mod_api::dispatch_entity_tick_post(
+            self,
+            mod_api::mods(),
+            dimension,
+            entity,
+            kind,
+        );
     }
     /// Whether the experience orb `into` takes the orb `from` in (vanilla's
     /// `ExperienceOrb.canMerge`): the same value, and ids a multiple of 40 apart. Asked
@@ -6739,7 +7672,14 @@ impl Game<'_> {
         item: &str,
         slot: &str,
     ) {
-        mod_api::dispatch_player_destroy_item(self, mod_api::mods(), player, name, item, slot);
+        mod_api::dispatch_player_destroy_item(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            item,
+            slot,
+        );
     }
     /// `player`'s melee blow killed the mob `entity` of `kind` (other deaths
     /// aren't told yet). It only hears, after the blow landed. Server-side.
@@ -6791,7 +7731,15 @@ impl Game<'_> {
         amount: &mut i32,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_item_damaged(self, mod_api::mods(), player, name, item, amount, cancel);
+        mod_api::dispatch_item_damaged(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            item,
+            amount,
+            cancel,
+        );
     }
     /// `player` threw `count` of `item` (`Player.drop`: the drop key, a
     /// menu's throw...), not what scatters when they die. It only hears.
@@ -6809,7 +7757,14 @@ impl Game<'_> {
         count: u32,
         canceled: &mut bool,
     ) {
-        mod_api::dispatch_item_picked_up(self, mod_api::mods(), player, item, count, canceled);
+        mod_api::dispatch_item_picked_up(
+            self,
+            mod_api::mods(),
+            player,
+            item,
+            count,
+            canceled,
+        );
     }
     /// A dropped item reaches its lifetime on the server (`ItemEntity.tick`,
     /// NeoForge's `ItemExpireEvent`). Every mod may set or add to `extra_life`,
@@ -6832,7 +7787,12 @@ impl Game<'_> {
     /// crafting table, on the integrated server and a dedicated server, guests
     /// included, and not for a stonecutter's, a smithing table's or a
     /// furnace's result. Server-side. API 161.
-    pub(super) fn native_item_crafted(&mut self, player: u128, recipe: &str, stack: &ItemStack) {
+    pub(super) fn native_item_crafted(
+        &mut self,
+        player: u128,
+        recipe: &str,
+        stack: &ItemStack,
+    ) {
         mod_api::dispatch_item_crafted(self, mod_api::mods(), player, recipe, stack);
     }
     /// The food level of the server player `player` (`name`) is about to change
@@ -6854,14 +7814,26 @@ impl Game<'_> {
         to: &mut i32,
         cancel: &mut bool,
     ) {
-        mod_api::dispatch_food_level_changed(self, mod_api::mods(), player, name, from, to, cancel);
+        mod_api::dispatch_food_level_changed(
+            self,
+            mod_api::mods(),
+            player,
+            name,
+            from,
+            to,
+            cancel,
+        );
     }
     /// Whether a mod hears `native_experience_orb_pickup`: set `listened`
     /// (a HEAD injection), or the server skips swapping the player in for it,
     /// and with this empty the pickup costs nothing more without mods.
     /// Server-side. 155.
     pub(super) fn native_experience_orb_pickup_listened(&self, listened: &mut bool) {
-        mod_api::dispatch_experience_orb_pickup_listened(self, mod_api::mods(), listened);
+        mod_api::dispatch_experience_orb_pickup_listened(
+            self,
+            mod_api::mods(),
+            listened,
+        );
     }
     /// Before `player` picks up orb `orb` in `dimension`. Mutations to `value`
     /// and `count` take effect only when not canceled; value is clamped to
@@ -6901,14 +7873,26 @@ impl Game<'_> {
         experience: u32,
         repair: &mut u32,
     ) {
-        mod_api::dispatch_mending_repair(self, mod_api::mods(), player, stack, experience, repair);
+        mod_api::dispatch_mending_repair(
+            self,
+            mod_api::mods(),
+            player,
+            stack,
+            experience,
+            repair,
+        );
     }
     /// A player's hit landed on the mob `entity` of type `kind`
     /// (`minecraft:zombie`), holding `stack`: where `Item.hurtEnemy` is called,
     /// before the post-attack enchantments and the weapon's wear. It only
     /// hears. Another player as the target isn't told yet. Server-side, for
     /// every player of the world (the helpers read the acting one). API 39.
-    pub(super) fn native_hurt_enemy(&mut self, stack: &ItemStack, entity: u32, kind: &str) {
+    pub(super) fn native_hurt_enemy(
+        &mut self,
+        stack: &ItemStack,
+        entity: u32,
+        kind: &str,
+    ) {
         mod_api::dispatch_hurt_enemy(self, mod_api::mods(), stack, entity, kind);
     }
     /// A server tick of the stack a player carries in `slot`: where
@@ -6988,7 +7972,13 @@ impl Game<'_> {
         entity: Option<i32>,
         amplifier: i32,
     ) {
-        mod_api::dispatch_on_effect_added(self, mod_api::mods(), effect, entity, amplifier);
+        mod_api::dispatch_on_effect_added(
+            self,
+            mod_api::mods(),
+            effect,
+            entity,
+            amplifier,
+        );
     }
     /// NeoForge's `MobEffectEvent.Added`, vanilla's `MobEffect.onEffectStarted`:
     /// every `LivingEntity.addEffect` of the content mod's effect `effect`,
@@ -7000,7 +7990,13 @@ impl Game<'_> {
         entity: Option<i32>,
         amplifier: i32,
     ) {
-        mod_api::dispatch_mob_effect_added(self, mod_api::mods(), effect, entity, amplifier);
+        mod_api::dispatch_mob_effect_added(
+            self,
+            mod_api::mods(),
+            effect,
+            entity,
+            amplifier,
+        );
     }
     /// `LivingEntity.hurtServer`, past its guards (invulnerable, dead, fire
     /// with fire resistance), is about to hurt entity `entity` of type `kind`
@@ -7139,7 +8135,6 @@ impl Game<'_> {
             canceled,
         );
     }
-
     /// `Block.stepOn` for a mod block, on its authoritative server level.
     /// No self: the simulation owns the entity during this callback.
     pub(super) fn native_block_step_on(
@@ -7149,7 +8144,14 @@ impl Game<'_> {
         state: BlockStateId,
         position: [i32; 3],
     ) {
-        mod_api::dispatch_block_step_on(mod_api::mods(), dimension, entity, kind, state, position);
+        mod_api::dispatch_block_step_on(
+            mod_api::mods(),
+            dimension,
+            entity,
+            kind,
+            state,
+            position,
+        );
     }
     /// `Block.entityInside` for each mod block touched along the entity's movement.
     /// Repeated sweep hits in one contact pass are suppressed; idle overlap still fires.
@@ -7193,17 +8195,12 @@ impl Game<'_> {
         );
     }
 }
-
 /// `native_living_knockback` for the knockback code (`health::KNOCKBACK`): whether it
 /// canceled the push. Its one caller. The pushed entity and the source are named as the
 /// damage hook names them.
 pub(super) fn knockback(pushed: Hurting<'_>, knock: &mut Knock) -> bool {
     let (entity, kind, source) = hurt_server_args(pushed);
-    let HurtSource {
-        damage_type,
-        causing,
-        direct,
-    } = source;
+    let HurtSource { damage_type, causing, direct } = source;
     let mut canceled = false;
     Game::native_living_knockback(
         entity,
@@ -7218,7 +8215,6 @@ pub(super) fn knockback(pushed: Hurting<'_>, knock: &mut Knock) -> bool {
     );
     canceled
 }
-
 pub(super) fn block_contact(
     dimension: &str,
     event: horizon_client::block_contact::Event<'_>,
@@ -7226,41 +8222,42 @@ pub(super) fn block_contact(
 ) {
     use horizon_client::block_contact::Event;
     match event {
-        Event::StepOn(c) => Game::native_block_step_on(
-            dimension,
-            c.entity,
-            c.kind,
-            c.state,
-            [c.position.x, c.position.y, c.position.z],
-        ),
-        Event::Inside(c) => Game::native_block_entity_inside(
-            dimension,
-            c.entity,
-            c.kind,
-            c.state,
-            [c.position.x, c.position.y, c.position.z],
-        ),
-        Event::FallOn(c, distance) => Game::native_block_fall_on(
-            dimension,
-            c.entity,
-            c.kind,
-            c.state,
-            [c.position.x, c.position.y, c.position.z],
-            distance,
-            damage,
-        ),
+        Event::StepOn(c) => {
+            Game::native_block_step_on(
+                dimension,
+                c.entity,
+                c.kind,
+                c.state,
+                [c.position.x, c.position.y, c.position.z],
+            )
+        }
+        Event::Inside(c) => {
+            Game::native_block_entity_inside(
+                dimension,
+                c.entity,
+                c.kind,
+                c.state,
+                [c.position.x, c.position.y, c.position.z],
+            )
+        }
+        Event::FallOn(c, distance) => {
+            Game::native_block_fall_on(
+                dimension,
+                c.entity,
+                c.kind,
+                c.state,
+                [c.position.x, c.position.y, c.position.z],
+                distance,
+                damage,
+            )
+        }
     }
 }
-
 /// `native_living_incoming_damage` for the damage code (`health::HURT_SERVER`): whether
 /// it canceled the hit. Its one caller.
 pub(super) fn hurt_server(hurting: Hurting<'_>, amount: &mut f32) -> bool {
     let (entity, kind, source) = hurt_server_args(hurting);
-    let HurtSource {
-        damage_type,
-        causing,
-        direct,
-    } = source;
+    let HurtSource { damage_type, causing, direct } = source;
     let mut canceled = false;
     Game::native_living_incoming_damage(
         entity,
@@ -7277,7 +8274,9 @@ pub(super) fn hurt_server(hurting: Hurting<'_>, amount: &mut f32) -> bool {
 fn hurt_server_args(hurting: Hurting<'_>) -> (i32, &str, HurtSource<'_>) {
     match hurting {
         Hurting::Player(entity, source) => (entity, "minecraft:player", source),
-        Hurting::Mob(mob, damage) => (mob.id as i32, mob.kind.id.as_str(), mob_source(damage)),
+        Hurting::Mob(mob, damage) => {
+            (mob.id as i32, mob.kind.id.as_str(), mob_source(damage))
+        }
         Hurting::Dragon(entity, source) => (entity, "minecraft:ender_dragon", source),
     }
 }
@@ -7295,7 +8294,6 @@ fn mob_source(damage: &Damage) -> HurtSource<'static> {
         direct: if melee { causing } else { 0 },
     }
 }
-
 /// Whether `id` is a sound event's id, `namespace:path` as `Identifier`
 /// allows: the namespace of `[a-z0-9_.-]`, the path also with `/`.
 fn sound_id(id: &str) -> bool {
@@ -7303,14 +8301,13 @@ fn sound_id(id: &str) -> bool {
         return false;
     };
     let allowed = |c: char, slash: bool| {
-        c.is_ascii_lowercase() || c.is_ascii_digit() || "_.-".contains(c) || (slash && c == '/')
+        c.is_ascii_lowercase() || c.is_ascii_digit() || "_.-".contains(c)
+            || (slash && c == '/')
     };
-    !namespace.is_empty()
-        && !path.is_empty()
+    !namespace.is_empty() && !path.is_empty()
         && namespace.chars().all(|c| allowed(c, false))
         && path.chars().all(|c| allowed(c, true))
 }
-
 /// Sets the viewer counts `known` holds for `dim` to `now` and returns the
 /// changes as `(pos, previous, viewers)`, in position order. A container that
 /// is no longer counted goes to 0 and leaves `known`.
@@ -7320,17 +8317,18 @@ pub(super) fn viewer_changes(
     mut now: HashMap<(i32, i32, i32), u32>,
 ) -> Vec<((i32, i32, i32), u32, u32)> {
     let mut changes = Vec::new();
-    known.retain(|&(d, pos), previous| {
-        if d != dim {
-            return true;
-        }
-        let viewers = now.remove(&pos).unwrap_or(0);
-        if viewers != *previous {
-            changes.push((pos, *previous, viewers));
-            *previous = viewers;
-        }
-        viewers > 0
-    });
+    known
+        .retain(|&(d, pos), previous| {
+            if d != dim {
+                return true;
+            }
+            let viewers = now.remove(&pos).unwrap_or(0);
+            if viewers != *previous {
+                changes.push((pos, *previous, viewers));
+                *previous = viewers;
+            }
+            viewers > 0
+        });
     for (pos, viewers) in now {
         known.insert((dim, pos), viewers);
         changes.push((pos, 0, viewers));
@@ -7338,7 +8336,6 @@ pub(super) fn viewer_changes(
     changes.sort_unstable();
     changes
 }
-
 fn dimension_id(dimension: LevelDimension) -> &'static str {
     match dimension {
         LevelDimension::Overworld => "minecraft:overworld",
@@ -7346,7 +8343,6 @@ fn dimension_id(dimension: LevelDimension) -> &'static str {
         LevelDimension::End => "minecraft:the_end",
     }
 }
-
 /// Server-level helpers for native mods.
 #[allow(dead_code)]
 impl GameLevel<'_> {
@@ -7374,21 +8370,22 @@ impl GameLevel<'_> {
         let position_ok = at
             .into_iter()
             .all(|v| v.is_finite() && v.abs() <= f64::from(i32::MAX) / 8.0);
-        let gain_ok = volume.is_finite() && volume >= 0.0 && pitch.is_finite() && pitch >= 0.0;
+        let gain_ok = volume.is_finite() && volume >= 0.0 && pitch.is_finite()
+            && pitch >= 0.0;
         if !position_ok || !gain_ok {
             return false;
         }
-        self.native_sounds.push(super::creatures::NativeSound {
-            dimension: dimension_id(self.dimension),
-            sound: sound.to_owned(),
-            at,
-            source: source as i32,
-            volume,
-            pitch,
-        });
+        self.native_sounds
+            .push(super::creatures::NativeSound {
+                dimension: dimension_id(self.dimension),
+                sound: sound.to_owned(),
+                at,
+                source: source as i32,
+                volume,
+                pitch,
+            });
         true
     }
-
     /// Queue particles in this authoritative level. A zero count sends one
     /// directional particle. The return value means accepted, not delivered.
     /// Block particle types require their block state; item, trail and
@@ -7407,8 +8404,6 @@ impl GameLevel<'_> {
         count: i32,
     ) -> bool {
         use ParticleType as T;
-        // A native mod's own type: the name has to be namespaced, and a client
-        // draws it only when its pack has the sprite set.
         if let Some(name) = &options.mod_particle {
             let namespaced = name
                 .split_once(':')
@@ -7418,23 +8413,23 @@ impl GameLevel<'_> {
             }
         }
         let supported = match options.ty {
-            T::Block | T::BlockMarker | T::FallingDust | T::DustPillar | T::BlockCrumble => {
+            T::Block
+            | T::BlockMarker
+            | T::FallingDust
+            | T::DustPillar
+            | T::BlockCrumble => {
                 state.is_some_and(|id| self.registry.state(id).is_some())
             }
             T::Item | T::Trail | T::Vibration => false,
-            T::Geyser | T::GeyserPlume | T::GeyserBase | T::GeyserPoof => options
-                .geyser
-                .is_some_and(|(_, impulse)| impulse.is_finite()),
+            T::Geyser | T::GeyserPlume | T::GeyserBase | T::GeyserPoof => {
+                options.geyser.is_some_and(|(_, impulse)| impulse.is_finite())
+            }
             _ => true,
         };
-        if !self.native_authoritative
-            || !supported
+        if !self.native_authoritative || !supported
             || !at.into_iter().all(f64::is_finite)
-            || !spread
-                .into_iter()
-                .all(|v| v.is_finite() && v.abs() <= f32::MAX as f64)
-            || !speed.is_finite()
-            || speed.abs() > f32::MAX as f64
+            || !spread.into_iter().all(|v| v.is_finite() && v.abs() <= f32::MAX as f64)
+            || !speed.is_finite() || speed.abs() > f32::MAX as f64
             || !options.color.into_iter().all(f32::is_finite)
             || !options.to_color.into_iter().all(f32::is_finite)
             || !options.scale.is_finite()
@@ -7563,9 +8558,7 @@ impl GameLevel<'_> {
         self.native_authoritative.then_some(&mut self.world.random)
     }
 }
-
 /// Helpers for native mods, kept as stable as the hook points.
-// Native mods use these; nothing in Horizon does.
 #[allow(dead_code)]
 impl Game<'_> {
     /// Access a server-owned holder's attachment map. On a client it is the
@@ -7581,11 +8574,7 @@ impl Game<'_> {
         self.world
             .chunks
             .contains_key(&(pos[0].div_euclid(16), pos[2].div_euclid(16)))
-            .then(|| {
-                self.res
-                    .facts()
-                    .get(self.world.block(pos[0], pos[1], pos[2]))
-            })
+            .then(|| { self.res.facts().get(self.world.block(pos[0], pos[1], pos[2])) })
             .filter(|f| f.emission > 0)
             .map(|f| f.name.as_ref())
     }
@@ -7598,16 +8587,12 @@ impl Game<'_> {
         let Some(p) = self.native_player() else {
             return;
         };
-        if (at[0] - p.x).powi(2) + (at[1] - p.y).powi(2) + (at[2] - p.z).powi(2) > 1024.0 {
+        if (at[0] - p.x).powi(2) + (at[1] - p.y).powi(2) + (at[2] - p.z).powi(2) > 1024.0
+        {
             return;
         }
-        let kind = if soul {
-            ParticleType::SoulFireFlame
-        } else {
-            ParticleType::Flame
-        };
-        self.particles
-            .add(&ParticleOptions::simple(kind), at, [0.0, 0.01, 0.0]);
+        let kind = if soul { ParticleType::SoulFireFlame } else { ParticleType::Flame };
+        self.particles.add(&ParticleOptions::simple(kind), at, [0.0, 0.01, 0.0]);
     }
     /// The stack the acting player carries in `slot`, by
     /// `native_inventory_tick`'s numbers: none for an empty slot or another
@@ -7643,18 +8628,15 @@ impl Game<'_> {
         }
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let previous = self.world.block(pos[0], pos[1], pos[2]);
-        let changed =
-            self.with_level(|b, level, ticks| b.set_block(level, ticks, at, state, flags));
+        let changed = self
+            .with_level(|b, level, ticks| b.set_block(level, ticks, at, state, flags));
         let new = self.res.facts().get(state).name.clone();
         let landed = self.world.block(pos[0], pos[1], pos[2]);
-        if changed
-            && self.res.facts().get(previous).name != new
+        if changed && self.res.facts().get(previous).name != new
             && self.res.facts().get(landed).name == new
             && let Some(entity) = self.new_block_entity(&new)
         {
-            self.world
-                .block_entities
-                .insert((pos[0], pos[1], pos[2]), entity);
+            self.world.block_entities.insert((pos[0], pos[1], pos[2]), entity);
         }
         let _ = self.process_level_events();
         changed
@@ -7665,7 +8647,11 @@ impl Game<'_> {
     /// a client's copy of the world and for another dimension. A mod's
     /// explosive, launcher or machine reads it in its block entity's tick to
     /// go off or switch on. API 96.
-    pub(super) fn native_neighbor_signal(&mut self, dimension: &str, pos: [i32; 3]) -> i32 {
+    pub(super) fn native_neighbor_signal(
+        &mut self,
+        dimension: &str,
+        pos: [i32; 3],
+    ) -> i32 {
         if (self.serving.is_none() && self.options.dedicated.is_none())
             || dimension != self.dim.id()
         {
@@ -7738,9 +8724,7 @@ impl Game<'_> {
         if dim == self.dim {
             Some(&mut self.world.random)
         } else {
-            self.levels
-                .parked_world_mut(dim)
-                .map(|world| &mut world.random)
+            self.levels.parked_world_mut(dim).map(|world| &mut world.random)
         }
     }
     /// The item entities of the server level `dimension` whose box meets
@@ -7823,12 +8807,12 @@ impl Game<'_> {
         value: &str,
         flags: i32,
     ) -> bool {
-        // As `native_set_block`: a window that isn't a server holds a copy.
         if self.serving.is_none() && self.options.dedicated.is_none() {
             return false;
         }
         let state = self.world.block(pos[0], pos[1], pos[2]);
-        let Some(id) = property_change(self.pack.assets.registry, state, key, value) else {
+        let Some(id) = property_change(self.pack.assets.registry, state, key, value)
+        else {
             return false;
         };
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -7851,7 +8835,9 @@ impl Game<'_> {
             return false;
         }
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        self.with_level(|b, level, ticks| b.update_neighbour_for_output_signal(level, ticks, at));
+        self.with_level(|b, level, ticks| {
+            b.update_neighbour_for_output_signal(level, ticks, at)
+        });
         true
     }
     /// The block at `pos` changed the signal it gives: its neighbours, and
@@ -7933,10 +8919,8 @@ impl Game<'_> {
     }
     /// Playing, with nothing over the world: keys and zoom apply.
     pub(super) fn native_playing(&self) -> bool {
-        self.screen == Screen::Playing
-            && self.title.is_none()
-            && self.sign_edit.is_none()
-            && self.book.is_none()
+        self.screen == Screen::Playing && self.title.is_none()
+            && self.sign_edit.is_none() && self.book.is_none()
     }
     /// This `Game` is the window's, not a server's.
     pub(super) fn native_window(&self) -> bool {
@@ -8004,27 +8988,32 @@ impl Game<'_> {
     /// [`MOD_IMAGE_SIZE`](crate::hud::MOD_IMAGE_SIZE); false when it is not that
     /// size. The upload costs a texture patch of the image, so send one when the
     /// image changed, not every frame. API 355.
-    pub(super) fn native_mod_image(&mut self, width: u32, height: u32, rgba: &[u8]) -> bool {
+    pub(super) fn native_mod_image(
+        &mut self,
+        width: u32,
+        height: u32,
+        rgba: &[u8],
+    ) -> bool {
         let Some(rect) = self
             .gui
             .atlas
             .sprites
             .get(crate::hud::MOD_IMAGE_SPRITE)
-            .copied()
-        else {
+            .copied() else {
             return false;
         };
         if !mod_image_fits(width, height, rgba.len(), rect.w, rect.h) {
             return false;
         }
         let (w, h) = (self.gui.atlas.width as f32, self.gui.atlas.height as f32);
-        self.map_patches.push(horizon_client::font::Patch {
-            x: (rect.u0 * w).round() as u32,
-            y: (rect.v0 * h).round() as u32,
-            width,
-            height,
-            rgba: rgba.to_vec(),
-        });
+        self.map_patches
+            .push(horizon_client::font::Patch {
+                x: (rect.u0 * w).round() as u32,
+                y: (rect.v0 * h).round() as u32,
+                width,
+                height,
+                rgba: rgba.to_vec(),
+            });
         true
     }
     /// Part `src` (`[x, y, w, h]` in the sprite's own pixels) of sprite
@@ -8078,8 +9067,6 @@ impl Game<'_> {
         at: [f32; 2],
         size: f32,
     ) -> bool {
-        // GuiGraphicsExtractor.item and itemDecorations draw nothing for an
-        // empty stack.
         if &*stack.item == "minecraft:air" || stack.count == 0 {
             return false;
         }
@@ -8121,7 +9108,12 @@ impl Game<'_> {
     /// A quad of corners `points` (in order round it) in GUI pixels, `argb`:
     /// a wedge, a slanted bar, what `native_fill`'s rectangles can't draw.
     /// API 111.
-    pub(super) fn native_quad(&self, batch: &mut HudBatch, points: [[f32; 2]; 4], argb: u32) {
+    pub(super) fn native_quad(
+        &self,
+        batch: &mut HudBatch,
+        points: [[f32; 2]; 4],
+        argb: u32,
+    ) {
         let [a, r, g, b] = argb.to_be_bytes();
         batch.fill_quad(&self.gui.atlas, points, rgba(r, g, b, a));
     }
@@ -8138,14 +9130,9 @@ impl Game<'_> {
     /// dedicated server). A gamepad can close it (B, Start) but not click on
     /// it: its clicks don't reach the mouse hooks. API 111.
     pub(super) fn native_mod_screen_open(&mut self, mod_id: &str) -> bool {
-        // What `screen_hooks_open` would refuse over the world: the mod's
-        // screen would be up with no hook to draw or click it.
-        let blocked = self.title.is_some()
-            || self.renderer.is_none()
-            || self.lan_acting.is_some()
-            || self.player.is_none()
-            || self.screen_over_playing()
-            || self.remote_loading();
+        let blocked = self.title.is_some() || self.renderer.is_none()
+            || self.lan_acting.is_some() || self.player.is_none()
+            || self.screen_over_playing() || self.remote_loading();
         let owner = self.native_mod_screen();
         if let Some(open) = mod_screen_opens(self.screen, blocked, owner, mod_id) {
             return open;
@@ -8168,9 +9155,7 @@ impl Game<'_> {
     /// The mod whose own screen is open, if one is (Escape, or another screen
     /// replacing it, closes it). API 111.
     pub(super) fn native_mod_screen(&self) -> Option<&str> {
-        self.native_mod_screen
-            .as_deref()
-            .filter(|_| self.screen == Screen::Mod)
+        self.native_mod_screen.as_deref().filter(|_| self.screen == Screen::Mod)
     }
     /// A mod's own screen closes (Escape, or `native_mod_screen_close`).
     pub(super) fn close_mod_screen(&mut self) {
@@ -8189,7 +9174,9 @@ impl Game<'_> {
     /// (`data/mymod/machines.json`), when there is one: what a mod's content
     /// says, read at runtime. Only relative paths of plain names. API 20.
     pub(super) fn native_data(&self, path: &str) -> Option<Vec<u8>> {
-        let plain = |p: &str| !p.is_empty() && p != "." && p != ".." && !p.contains('\\');
+        let plain = |p: &str| {
+            !p.is_empty() && p != "." && p != ".." && !p.contains('\\')
+        };
         if !path.starts_with("data/") || !path.split('/').all(plain) {
             return None;
         }
@@ -8219,15 +9206,13 @@ impl Game<'_> {
     }
     /// Property `key` of the block at `pos` (a machine's `facing`), if it
     /// has one. API 20.
-    pub(super) fn native_block_property(&self, pos: [i32; 3], key: &str) -> Option<String> {
+    pub(super) fn native_block_property(
+        &self,
+        pos: [i32; 3],
+        key: &str,
+    ) -> Option<String> {
         let state = self.world.block(pos[0], pos[1], pos[2]);
-        self.pack
-            .assets
-            .registry
-            .state(state)?
-            .properties
-            .get(key)
-            .cloned()
+        self.pack.assets.registry.state(state)?.properties.get(key).cloned()
     }
     /// Puts `stack` into the container at `pos` (a chest, a furnace, a mod
     /// container) through its side `face`, as a hopper would, one by one, and
@@ -8287,10 +9272,12 @@ impl Game<'_> {
     /// (`ClientboundSetTimePacket`), advanced each tick between packets; none
     /// on the title screen. API 92.
     pub(super) fn native_clock(&self) -> Option<NativeClock> {
-        self.player.is_some().then_some(NativeClock {
-            game_time: self.world.game_time,
-            day_time: self.world.day_time,
-        })
+        self.player
+            .is_some()
+            .then_some(NativeClock {
+                game_time: self.world.game_time,
+                day_time: self.world.day_time,
+            })
     }
     /// The frame counter: frames in the last second, the slowest frame and
     /// the 1% low of the last 5 seconds, in frames per second.
@@ -8315,13 +9302,13 @@ impl Game<'_> {
     /// The key the player chose for a mod's key `name`, else `default`
     /// (`key.keyboard.z`), as the WebAssembly mods' keys were kept
     /// (`key.<mod id>.<name>` in `horizon-mods.txt`).
-    pub(super) fn native_mod_key(&self, mod_id: &str, name: &str, default: &str) -> String {
-        let chosen = self
-            .settings
-            .mods
-            .keys
-            .get(mod_id)
-            .and_then(|k| k.get(name));
+    pub(super) fn native_mod_key(
+        &self,
+        mod_id: &str,
+        name: &str,
+        default: &str,
+    ) -> String {
+        let chosen = self.settings.mods.keys.get(mod_id).and_then(|k| k.get(name));
         chosen.map_or(default, String::as_str).to_owned()
     }
     /// A line in chat from the client.
@@ -8329,9 +9316,7 @@ impl Game<'_> {
         let focused = self.screen == Screen::Chat;
         let line = Text::literal(text);
         let atlas = &self.gui.atlas;
-        self.ui
-            .chat
-            .add(atlas, line, None, ChatSource::Client, self.ticks, focused);
+        self.ui.chat.add(atlas, line, None, ChatSource::Client, self.ticks, focused);
     }
     /// The instance (game) folder, which its players share: `saves/`,
     /// `resourcepacks/`, `shaderpacks/` and `horizon-mods/` are in it, and the
@@ -8420,7 +9405,10 @@ impl Game<'_> {
     /// whether a stack fits. Items the game doesn't know are left out; None
     /// when nothing is left (an unknown or empty tag, for one) and outside a
     /// world. API 36.
-    pub(super) fn native_recipe_ingredient(&self, json: &serde_json::Value) -> Option<Ingredient> {
+    pub(super) fn native_recipe_ingredient(
+        &self,
+        json: &serde_json::Value,
+    ) -> Option<Ingredient> {
         if self.outside_world() {
             return None;
         }
@@ -8430,12 +9418,15 @@ impl Game<'_> {
         };
         let json = match json {
             serde_json::Value::String(s) => serde_json::Value::String(qualify(s)),
-            serde_json::Value::Array(a) => serde_json::Value::Array(
-                a.iter()
-                    .filter_map(serde_json::Value::as_str)
-                    .map(|s| serde_json::Value::String(qualify(s)))
-                    .collect(),
-            ),
+            serde_json::Value::Array(a) => {
+                serde_json::Value::Array(
+                    a
+                        .iter()
+                        .filter_map(serde_json::Value::as_str)
+                        .map(|s| serde_json::Value::String(qualify(s)))
+                        .collect(),
+                )
+            }
             _ => return None,
         };
         let items = self.items();
@@ -8450,7 +9441,10 @@ impl Game<'_> {
     /// `minecraft:`), `count` (1 by default, up to 99) and `components`. None
     /// without an `id`, for an item the game doesn't know or a count outside
     /// that, and outside a world. API 36.
-    pub(super) fn native_recipe_result(&self, json: &serde_json::Value) -> Option<ItemStack> {
+    pub(super) fn native_recipe_result(
+        &self,
+        json: &serde_json::Value,
+    ) -> Option<ItemStack> {
         if self.outside_world() {
             return None;
         }
@@ -8488,7 +9482,11 @@ impl Game<'_> {
     /// crafting table's. `all` places as many as the items allow, as with
     /// Shift. Refused while no such screen is open and for a recipe the
     /// player's book doesn't hold; one missing items shows as a ghost.
-    pub(super) fn native_place_recipe(&mut self, book_id: i32, all: bool) -> Result<(), String> {
+    pub(super) fn native_place_recipe(
+        &mut self,
+        book_id: i32,
+        all: bool,
+    ) -> Result<(), String> {
         self.recipe_place(book_id, all)
     }
     /// Creative mode only: gives the player `count` of `item`
@@ -8499,12 +9497,10 @@ impl Game<'_> {
         self.recipe_give(item, count)
     }
 }
-
 /// A mob's kind as the hook points name it (`minecraft:zombie`).
 pub(super) fn mob_kind(mob: &horizon_client::mobs::Mob) -> String {
     ["minecraft:", mob.kind.id.trim_start_matches("minecraft:")].concat()
 }
-
 /// Where the game calls the hook points.
 impl Game<'_> {
     /// The acting player as the hook points name one: the guest whose turn
@@ -8610,7 +9606,6 @@ impl Game<'_> {
         for (player, name) in players {
             self.native_player_logged_out(player, &name);
         }
-        // No tick follows to send what they said.
         if let Some(mut host) = self.lan.take() {
             self.flush_native_net(&mut host);
             self.lan = Some(host);
@@ -8618,7 +9613,6 @@ impl Game<'_> {
     }
     /// The mobs from index `from` on are new in the world.
     pub(super) fn native_mobs_joined(&mut self, from: usize, natural: bool) {
-        // A mod can keep a mob out; it is then taken out and not told of.
         self.native_joins_flush(false, 0);
         for i in from..self.mobs.len() {
             let m = &self.mobs[i];
@@ -8647,7 +9641,6 @@ impl Game<'_> {
         for i in 0..self.inventory.len() {
             self.native_slot_tick(i as i32, i == self.selected);
         }
-        // Head first here; `Inventory` saves feet as 100 and head as 103.
         for i in 0..self.armor.len() {
             self.native_slot_tick(103 - i as i32, false);
         }
@@ -8668,7 +9661,9 @@ impl Game<'_> {
     /// numbers: none for another number.
     fn native_carried_slot(&mut self, slot: i32) -> Option<&mut Option<ItemStack>> {
         match slot {
-            0.. if (slot as usize) < self.inventory.len() => self.inventory.get_mut(slot as usize),
+            0.. if (slot as usize) < self.inventory.len() => {
+                self.inventory.get_mut(slot as usize)
+            }
             100..=103 => self.armor.get_mut(103 - slot as usize),
             -106 => Some(&mut self.offhand),
             _ => None,
@@ -8677,15 +9672,16 @@ impl Game<'_> {
     /// `EntityBlock.newBlockEntity` of block `name`: Horizon's own, else a
     /// native mod's.
     pub(super) fn new_block_entity(&mut self, name: &str) -> Option<BlockEntity> {
-        // `SignBlock.newBlockEntity`: a mod's sign is one by its template's class.
         if !name.starts_with("minecraft:")
             && let Some(state) = self.pack.assets.registry.default_state(name)
             && let Some(form) = self.res.facts().get(state).sign_form()
         {
-            return Some(BlockEntity::Sign(horizon_client::signs::SignData {
-                hanging: form.hanging,
-                ..Default::default()
-            }));
+            return Some(
+                BlockEntity::Sign(horizon_client::signs::SignData {
+                    hanging: form.hanging,
+                    ..Default::default()
+                }),
+            );
         }
         if let Some(entity) = BlockEntity::for_block(name) {
             return Some(entity);
@@ -8693,14 +9689,18 @@ impl Game<'_> {
         let mut entity = None;
         self.native_block_entity(name, &mut entity);
         let (id, nbt) = entity?;
-        Some(BlockEntity::Mod(Box::new(
-            ModBlockEntityFields {
-                id,
-                nbt,
-                ..Default::default()
-            }
-            .into(),
-        )))
+        Some(
+            BlockEntity::Mod(
+                Box::new(
+                    ModBlockEntityFields {
+                        id,
+                        nbt,
+                        ..Default::default()
+                    }
+                        .into(),
+                ),
+            ),
+        )
     }
     /// The containers of the mod blocks' block entities, by block state
     /// (`native_block_entity_container`), checked.
@@ -8709,27 +9709,35 @@ impl Game<'_> {
         let mut by_block: FxHashMap<String, Option<Arc<ModContainer>>> = FxHashMap::default();
         let mut out = FxHashMap::default();
         for i in 0..registry.len() as u32 {
-            let Some(state) = registry.state(horizon_world::registry::BlockStateId(i)) else {
+            let Some(state) = registry.state(horizon_world::registry::BlockStateId(i))
+            else {
                 continue;
             };
             if state.name.starts_with("minecraft:") {
                 continue;
             }
-            let container = by_block.entry(state.name.clone()).or_insert_with(|| {
-                let mut container = None;
-                self.native_block_entity_container(&state.name, &mut container);
-                container.map(|mut c| {
-                    c.slots = c.slots.min(256);
-                    let n = c.slots;
-                    for list in c.faces.iter_mut().chain([&mut c.inputs, &mut c.outputs]) {
-                        list.retain(|&s| s < n);
-                    }
-                    c.menu = c
-                        .menu
-                        .filter(|m| mod_menu(m).is_some_and(|(_, size)| size == n));
-                    Arc::new(c)
-                })
-            });
+            let container = by_block
+                .entry(state.name.clone())
+                .or_insert_with(|| {
+                    let mut container = None;
+                    self.native_block_entity_container(&state.name, &mut container);
+                    container
+                        .map(|mut c| {
+                            c.slots = c.slots.min(256);
+                            let n = c.slots;
+                            for list in c
+                                .faces
+                                .iter_mut()
+                                .chain([&mut c.inputs, &mut c.outputs])
+                            {
+                                list.retain(|&s| s < n);
+                            }
+                            c.menu = c
+                                .menu
+                                .filter(|m| mod_menu(m).is_some_and(|(_, size)| size == n));
+                            Arc::new(c)
+                        })
+                });
             if let Some(c) = container {
                 out.insert(i, Arc::clone(c));
             }
@@ -8743,29 +9751,35 @@ impl Game<'_> {
         let mut by_block: FxHashMap<String, Option<Arc<ModFluidTanks>>> = FxHashMap::default();
         let mut out = FxHashMap::default();
         for i in 0..registry.len() as u32 {
-            let Some(state) = registry.state(horizon_world::registry::BlockStateId(i)) else {
+            let Some(state) = registry.state(horizon_world::registry::BlockStateId(i))
+            else {
                 continue;
             };
             if state.name.starts_with("minecraft:") {
                 continue;
             }
-            let tanks = by_block.entry(state.name.clone()).or_insert_with(|| {
-                let mut fluids = None;
-                self.native_block_entity_fluids(&state.name, &mut fluids);
-                fluids.map(|mut f| {
-                    f.tanks.truncate(16);
-                    // Clamped, not dropped: the face and fill lists name
-                    // tanks by number, which must not shift.
-                    for c in &mut f.tanks {
-                        *c = (*c).clamp(1, 1_000_000);
-                    }
-                    let n = f.tanks.len();
-                    for list in f.faces.iter_mut().chain([&mut f.inputs, &mut f.outputs]) {
-                        list.retain(|&t| t < n);
-                    }
-                    Arc::new(f)
-                })
-            });
+            let tanks = by_block
+                .entry(state.name.clone())
+                .or_insert_with(|| {
+                    let mut fluids = None;
+                    self.native_block_entity_fluids(&state.name, &mut fluids);
+                    fluids
+                        .map(|mut f| {
+                            f.tanks.truncate(16);
+                            for c in &mut f.tanks {
+                                *c = (*c).clamp(1, 1_000_000);
+                            }
+                            let n = f.tanks.len();
+                            for list in f
+                                .faces
+                                .iter_mut()
+                                .chain([&mut f.inputs, &mut f.outputs])
+                            {
+                                list.retain(|&t| t < n);
+                            }
+                            Arc::new(f)
+                        })
+                });
             if let Some(t) = tanks {
                 out.insert(i, Arc::clone(t));
             }
@@ -8779,21 +9793,26 @@ impl Game<'_> {
         let mut by_block: FxHashMap<String, Option<Arc<ModEnergyBuffer>>> = FxHashMap::default();
         let mut out = FxHashMap::default();
         for i in 0..registry.len() as u32 {
-            let Some(state) = registry.state(horizon_world::registry::BlockStateId(i)) else {
+            let Some(state) = registry.state(horizon_world::registry::BlockStateId(i))
+            else {
                 continue;
             };
             if state.name.starts_with("minecraft:") {
                 continue;
             }
-            let buffer = by_block.entry(state.name.clone()).or_insert_with(|| {
-                let mut energy = None;
-                self.native_block_entity_energy(&state.name, &mut energy);
-                energy.filter(|e| e.capacity >= 1).map(|mut e| {
-                    e.max_insert = e.max_insert.clamp(0, e.capacity);
-                    e.max_extract = e.max_extract.clamp(0, e.capacity);
-                    Arc::new(e)
-                })
-            });
+            let buffer = by_block
+                .entry(state.name.clone())
+                .or_insert_with(|| {
+                    let mut energy = None;
+                    self.native_block_entity_energy(&state.name, &mut energy);
+                    energy
+                        .filter(|e| e.capacity >= 1)
+                        .map(|mut e| {
+                            e.max_insert = e.max_insert.clamp(0, e.capacity);
+                            e.max_extract = e.max_extract.clamp(0, e.capacity);
+                            Arc::new(e)
+                        })
+                });
             if let Some(b) = buffer {
                 out.insert(i, Arc::clone(b));
             }
@@ -8845,9 +9864,7 @@ impl Game<'_> {
                 .iter()
                 .filter(|g| host.hub.here(g) && !g.spectator())
             {
-                if let Some(m) = &g.menu
-                    && let Slots::Block(pos) = m.slots
-                {
+                if let Some(m) = &g.menu && let Slots::Block(pos) = m.slots {
                     open(self, pos, 1);
                 }
             }
@@ -8859,8 +9876,17 @@ impl Game<'_> {
             open(self, pos, golems.max(0) as u32);
         }
         let dim = self.dim.id();
-        for (pos, previous, viewers) in viewer_changes(&mut self.mod_container_viewers, dim, now) {
-            self.native_mod_container_viewers(dim, [pos.0, pos.1, pos.2], viewers, previous);
+        for (pos, previous, viewers) in viewer_changes(
+            &mut self.mod_container_viewers,
+            dim,
+            now,
+        ) {
+            self.native_mod_container_viewers(
+                dim,
+                [pos.0, pos.1, pos.2],
+                viewers,
+                previous,
+            );
         }
     }
     /// The menu type of the mod container at `key`, if it has one.
@@ -8887,9 +9913,7 @@ impl Game<'_> {
         let Some(screen) = screen else {
             return Vec::new();
         };
-        (0..size)
-            .filter(|&i| screen.slots.get(i).is_none_or(Option::is_none))
-            .collect()
+        (0..size).filter(|&i| screen.slots.get(i).is_none_or(Option::is_none)).collect()
     }
     /// A menu opened on this client with its slots under `key`, on block
     /// `target`: a mod block's is laid out by its mod (`native_screen`).
@@ -8913,10 +9937,6 @@ impl Game<'_> {
         if block.starts_with("minecraft:") {
             return;
         }
-        // Only when this is the menu the clicked block opens: `target` outlives the
-        // use that set it, so another menu opened later (a command's, another
-        // mod's) would otherwise get the last clicked machine's screen. Asked
-        // here, as the window's world has no mod containers.
         let mut container = None;
         self.native_block_entity_container(&block, &mut container);
         let opens = container.and_then(|c| mod_menu(c.menu.as_deref()?).map(|(m, _)| m));
@@ -8939,17 +9959,22 @@ impl Game<'_> {
     fn shown_native_screen(&self) -> Option<&OpenNativeScreen> {
         self.mod_screen
             .as_ref()
-            .filter(|s| self.screen == Screen::Inventory && self.container == Some(s.key))
+            .filter(|s| {
+                self.screen == Screen::Inventory && self.container == Some(s.key)
+            })
     }
     /// A data slot of window `window`'s menu (`ContainerSetData`); false
     /// when no mod screen is showing for that window.
-    pub(super) fn native_screen_data(&mut self, window: i32, id: i16, value: i16) -> bool {
+    pub(super) fn native_screen_data(
+        &mut self,
+        window: i32,
+        id: i16,
+        value: i16,
+    ) -> bool {
         if self.shown_native_screen().is_none() {
             return false;
         }
-        self.mod_screen
-            .as_mut()
-            .is_some_and(|s| s.set_data(window, id, value))
+        self.mod_screen.as_mut().is_some_and(|s| s.set_data(window, id, value))
     }
     /// Whether a mod's screen is open for the current menu: it places its own
     /// container slots and the player's inventory, so the stock layout of the
@@ -8964,23 +9989,13 @@ impl Game<'_> {
     /// Where the open mod screen puts container slot `slot`.
     pub(super) fn native_screen_slot(&self, slot: usize) -> Option<(f32, f32)> {
         let s = self.shown_native_screen()?;
-        s.screen
-            .slots
-            .get(slot)
-            .copied()
-            .flatten()
-            .map(|p| (p[0], p[1]))
+        s.screen.slots.get(slot).copied().flatten().map(|p| (p[0], p[1]))
     }
     /// The container slots the open mod screen shows (300.. ids).
     pub(super) fn native_screen_slots(&self) -> Option<Vec<usize>> {
         let s = self.shown_native_screen()?;
         let shown = s.screen.slots.iter().enumerate();
-        Some(
-            shown
-                .filter(|(_, p)| p.is_some())
-                .map(|(i, _)| 300 + i)
-                .collect(),
-        )
+        Some(shown.filter(|(_, p)| p.is_some()).map(|(i, _)| 300 + i).collect())
     }
     /// How many of those slots `native_screen_slots` lists, without building
     /// it (`Game::slot_count` asks every frame).
@@ -9003,7 +10018,12 @@ impl Game<'_> {
     /// The open mod screen: a plain panel with its slots' frames, the mod's
     /// drawing over it, then the title and the inventory's label. False when
     /// none is showing.
-    pub(super) fn draw_native_screen(&self, batch: &mut HudBatch, ox: f32, oy: f32) -> bool {
+    pub(super) fn draw_native_screen(
+        &self,
+        batch: &mut HudBatch,
+        ox: f32,
+        oy: f32,
+    ) -> bool {
         let Some(s) = self.shown_native_screen() else {
             return false;
         };
@@ -9011,35 +10031,24 @@ impl Game<'_> {
         if !s.screen.own_background {
             let (w, h) = (s.screen.width, s.screen.height);
             batch.fill(atlas, ox, oy, w, h, rgba(0, 0, 0, 255));
-            batch.fill(
-                atlas,
-                ox + 1.0,
-                oy + 1.0,
-                w - 2.0,
-                h - 2.0,
-                rgba(198, 198, 198, 255),
-            );
+            batch
+                .fill(
+                    atlas,
+                    ox + 1.0,
+                    oy + 1.0,
+                    w - 2.0,
+                    h - 2.0,
+                    rgba(198, 198, 198, 255),
+                );
             let container = self.native_screen_slots().unwrap_or_default();
             for i in (0..36).chain(container) {
                 let (x, y) = self.slot_position(i);
                 let (x, y) = (ox + x - 1.0, oy + y - 1.0);
                 batch.fill(atlas, x, y, 18.0, 18.0, rgba(55, 55, 55, 255));
-                batch.fill(
-                    atlas,
-                    x + 1.0,
-                    y + 1.0,
-                    17.0,
-                    17.0,
-                    rgba(255, 255, 255, 255),
-                );
-                batch.fill(
-                    atlas,
-                    x + 1.0,
-                    y + 1.0,
-                    16.0,
-                    16.0,
-                    rgba(139, 139, 139, 255),
-                );
+                batch
+                    .fill(atlas, x + 1.0, y + 1.0, 17.0, 17.0, rgba(255, 255, 255, 255));
+                batch
+                    .fill(atlas, x + 1.0, y + 1.0, 16.0, 16.0, rgba(139, 139, 139, 255));
             }
         }
         self.native_screen_draw(&s.block, &s.data, batch, [ox, oy]);
@@ -9060,7 +10069,6 @@ impl Game<'_> {
         let Some(BlockEntity::Mod(m)) = self.world.block_entities.get_mut(&pos) else {
             return;
         };
-        // An empty id marks its place while the mod has it.
         let mut taken = std::mem::take(&mut **m);
         let items = taken.items.clone();
         let state = self.world.block(pos.0, pos.1, pos.2).0;
@@ -9069,13 +10077,13 @@ impl Game<'_> {
             .block_entities
             .mod_container(state)
             .map_or(0, |c| c.slots);
-        // Grown only: items a container no longer has room for stay saved.
         if taken.items.len() < slots {
             taken.items.resize(slots, None);
         }
-        // Without a container, an `Items` item list is the mod's own field.
         if slots == 0 && !taken.items.is_empty() {
-            let items = horizon_client::save::encode_items(&std::mem::take(&mut taken.items));
+            let items = horizon_client::save::encode_items(
+                &std::mem::take(&mut taken.items),
+            );
             taken.nbt.insert("Items".into(), items);
         }
         self.native_block_entity_tick([pos.0, pos.1, pos.2], &mut taken);
@@ -9094,15 +10102,11 @@ impl Game<'_> {
         {
             let moved = taken.items != items;
             **m = taken;
-            // BlockEntity.setChanged: the next save writes its chunk, and
-            // comparators read a container whose items changed.
             self.world.modified.insert((pos.0 >> 4, pos.2 >> 4));
             if moved {
                 self.container_changed(pos);
             }
         } else if taken.items.iter().any(Option::is_some) {
-            // The mod removed or replaced its own block during the call. Vanilla
-            // ticks it in the world and drops a container's contents on removal.
             let lost = std::mem::take(&mut taken.items);
             let at = BlockPos {
                 x: pos.0,
@@ -9115,7 +10119,12 @@ impl Game<'_> {
     }
     /// Menu button `id` on the mod container at `pos` (`clickMenuButton`),
     /// with the acting player's cursor stack (`carried`, read and written).
-    pub(super) fn mod_menu_button(&mut self, pos: Pos, id: i32, carried: &mut Option<ItemStack>) {
+    pub(super) fn mod_menu_button(
+        &mut self,
+        pos: Pos,
+        id: i32,
+        carried: &mut Option<ItemStack>,
+    ) {
         if self.mod_menu_at(pos).is_none() {
             return;
         }
@@ -9155,16 +10164,13 @@ impl Game<'_> {
         let Some(button) = button else {
             return false;
         };
-        let window = self
-            .remote
-            .as_ref()
-            .and_then(|r| r.menu.as_ref())
-            .map(|(w, _)| *w);
+        let window = self.remote.as_ref().and_then(|r| r.menu.as_ref()).map(|(w, _)| *w);
         if let Some(container) = window {
             self.send(
-                horizon_protocol::packets::play::Serverbound::ContainerButtonClick(
-                    horizon_protocol::packets::play::ContainerButtonClick { container, button },
-                ),
+                horizon_protocol::packets::play::Serverbound::ContainerButtonClick(horizon_protocol::packets::play::ContainerButtonClick {
+                    container,
+                    button,
+                }),
             );
         }
         self.audio.play_button_click();
@@ -9172,7 +10178,6 @@ impl Game<'_> {
     }
     /// The open mod screen's tooltip under the cursor (`native_screen_tooltip`).
     pub(super) fn draw_native_screen_tooltip(&mut self, batch: &mut HudBatch) {
-        // Over no item: an empty slot still gets the mod's hint (which fuel it takes).
         let slot = self.slot_at(batch, self.cursor.0, self.cursor.1);
         if self.carried.is_some() || slot.is_some_and(|i| self.slot_view(i).is_some()) {
             return;
@@ -9192,8 +10197,6 @@ impl Game<'_> {
     pub(super) fn list_native_mods(&mut self) {
         let mut mods = Vec::new();
         self.native_mods(&mut mods);
-        // A WebAssembly mod of the same id: the native row stands for it,
-        // and alone toggles its `mod.<id>` line.
         self.settings
             .mods
             .installed
@@ -9205,14 +10208,17 @@ impl Game<'_> {
                 keys: m.keys,
                 buttons,
             };
-            self.settings.mods.installed.push(Installed {
-                id: m.id,
-                title: m.title,
-                description: m.description,
-                problem: None,
-                dev: false,
-                native: Some(page),
-            });
+            self.settings
+                .mods
+                .installed
+                .push(Installed {
+                    id: m.id,
+                    title: m.title,
+                    description: m.description,
+                    problem: None,
+                    dev: false,
+                    native: Some(page),
+                });
         }
     }
     /// A click on button `button` of native mod `i`'s page (its index in
@@ -9238,7 +10244,12 @@ impl Game<'_> {
         }
     }
     /// A key event for `native_key`.
-    pub(super) fn native_key_event(&mut self, key: KeyCode, pressed: bool, repeat: bool) {
+    pub(super) fn native_key_event(
+        &mut self,
+        key: KeyCode,
+        pressed: bool,
+        repeat: bool,
+    ) {
         if repeat {
             return;
         }
@@ -9263,7 +10274,13 @@ impl Game<'_> {
             _ => "key.pickItem",
         };
         let (mut swing_hand, mut canceled) = (true, false);
-        self.native_interaction_key(button, key_mapping, hand, &mut swing_hand, &mut canceled);
+        self.native_interaction_key(
+            button,
+            key_mapping,
+            hand,
+            &mut swing_hand,
+            &mut canceled,
+        );
         canceled.then_some(swing_hand)
     }
     /// A mouse button while playing, for `native_key`.
@@ -9291,18 +10308,14 @@ impl Game<'_> {
         }
         let mut zoom = None;
         self.native_zoom(&mut zoom);
-        // As the WebAssembly runtime clamped a mod's zoom.
         let z = zoom?;
         let factor = finite(z.factor, 1.0, 10.0);
-        (factor > 1.0).then_some(NativeZoom {
-            factor,
-            smooth: z.smooth,
-            turn: if z.turn.is_finite() {
-                z.turn.clamp(0.05, 1.0)
-            } else {
-                1.0
-            },
-        })
+        (factor > 1.0)
+            .then_some(NativeZoom {
+                factor,
+                smooth: z.smooth,
+                turn: if z.turn.is_finite() { z.turn.clamp(0.05, 1.0) } else { 1.0 },
+            })
     }
     /// The pose of native mods' camera shake in this frame (`native_camera_shake`),
     /// none while not playing.
@@ -9317,7 +10330,6 @@ impl Game<'_> {
         }
         shake_pose(bounded_shake(shake, self.screen_effect_scale()))
     }
-
     /// What native mods hand shader packs in this frame (`native_shader_params`),
     /// with values that aren't finite as 0.
     pub(super) fn native_shader_params_now(&self, partial: f32) -> [[f32; 4]; 8] {
@@ -9329,24 +10341,26 @@ impl Game<'_> {
     pub(super) fn native_minimap_now(&self) -> Option<NativeMinimap> {
         let mut minimap = None;
         self.native_minimap(&mut minimap);
-        minimap.map(|m| NativeMinimap {
-            size: finite(m.size, 16.0, 256.0),
-            blocks_per_pixel: finite(m.blocks_per_pixel, 0.5, 4.0),
-            ..m
-        })
+        minimap
+            .map(|m| NativeMinimap {
+                size: finite(m.size, 16.0, 256.0),
+                blocks_per_pixel: finite(m.blocks_per_pixel, 0.5, 4.0),
+                ..m
+            })
     }
 }
-
 /// Whether `rgba` is a whole `width` x `height` image that fits a
 /// `slot_width` x `slot_height` atlas slot (a native mod's `mod_image`).
-fn mod_image_fits(width: u32, height: u32, rgba: usize, slot_width: u32, slot_height: u32) -> bool {
-    width > 0
-        && height > 0
-        && width <= slot_width
-        && height <= slot_height
+fn mod_image_fits(
+    width: u32,
+    height: u32,
+    rgba: usize,
+    slot_width: u32,
+    slot_height: u32,
+) -> bool {
+    width > 0 && height > 0 && width <= slot_width && height <= slot_height
         && rgba == width as usize * height as usize * 4
 }
-
 /// Whether F3's debug screen, open when `debug`, covers `corner`
 /// (`DebugScreenOverlay.extractRenderState`): its left and right columns
 /// the top corners, and its charts the bottom corners `charts` (bottom left,
@@ -9359,15 +10373,15 @@ fn debug_takes(corner: Corner, debug: bool, charts: [bool; 2]) -> bool {
             Corner::BottomRight => charts[1],
         }
 }
-
 /// A menu of `MOD_MENUS` or a content mod's menu type, by its name.
 fn mod_menu(name: &str) -> Option<(&'static str, usize)> {
     MOD_MENUS
         .into_iter()
         .find(|(menu, _)| *menu == name)
-        .or_else(|| horizon_client::containers::mod_menu_type(name).map(|m| (m.id, m.slots)))
+        .or_else(|| {
+            horizon_client::containers::mod_menu_type(name).map(|m| (m.id, m.slots))
+        })
 }
-
 /// `state` with its property `key` set to `value`; none when the block has
 /// no such property or value.
 fn with_property(
@@ -9385,7 +10399,6 @@ fn with_property(
     s.properties.insert(key.into(), value.into());
     registry.resolve(&s).ok()
 }
-
 /// The state a mod's property write changes `state` to; none when the block
 /// has no such property or value, or already has it: `LevelChunk.setBlockState`
 /// returns null for the same state, so `Level.setBlock` returns false.
@@ -9397,39 +10410,37 @@ fn property_change(
 ) -> Option<BlockStateId> {
     with_property(registry, state, key, value).filter(|&id| id != state)
 }
-
 /// `config/` beside `options`, made when missing.
 /// `config/` in the game folder, shared by its players.
 fn config_dir(game_dir: &Path) -> Result<PathBuf, String> {
     let dir = game_dir.join("config");
-    fs::create_dir_all(&dir).map_err(|e| dir.display().to_string() + ": " + &e.to_string())?;
+    fs::create_dir_all(&dir)
+        .map_err(|e| dir.display().to_string() + ": " + &e.to_string())?;
     Ok(dir)
 }
-
 /// `params` with each value that isn't finite as 0, so a mod's mistake can't
 /// put a NaN in every pixel of a pack's picture.
 fn finite_params(params: [[f32; 4]; 8]) -> [[f32; 4]; 8] {
     params.map(|v| v.map(|x| if x.is_finite() { x } else { 0.0 }))
 }
-
 /// Whether `native_play_local_sound` takes these values: a sound event's id
 /// (`sound_id`, as `native_play_sound` takes), a finite position, a volume
 /// and pitch at or above 0, and a delay of a minute at most.
-fn local_sound_ok(sound: &str, at: [f64; 3], volume: f32, pitch: f32, delay: i32) -> bool {
-    sound_id(sound)
-        && at.iter().all(|v| v.is_finite() && v.abs() <= 30_000_000.0)
-        && volume.is_finite()
-        && volume >= 0.0
-        && pitch.is_finite()
-        && pitch >= 0.0
+fn local_sound_ok(
+    sound: &str,
+    at: [f64; 3],
+    volume: f32,
+    pitch: f32,
+    delay: i32,
+) -> bool {
+    sound_id(sound) && at.iter().all(|v| v.is_finite() && v.abs() <= 30_000_000.0)
+        && volume.is_finite() && volume >= 0.0 && pitch.is_finite() && pitch >= 0.0
         && (0..=1200).contains(&delay)
 }
-
 /// `v` within `lo..=hi`; `lo` when it is not a number.
 fn finite(v: f32, lo: f32, hi: f32) -> f32 {
     if v.is_finite() { v.clamp(lo, hi) } else { lo }
 }
-
 /// An item entity as `native_item_entities` lists it. API 42.
 /// Read by mods only.
 #[allow(dead_code)]
@@ -9443,18 +10454,12 @@ pub(super) struct NativeItemEntity {
     /// hoppers take it whatever this is.
     pub pickup_delay: u32,
 }
-
 /// `AABB.intersects`: the boxes overlap, touching faces excluded.
 fn box_meets(b: &horizon_core::geometry::Aabb, min: [f64; 3], max: [f64; 3]) -> bool {
     let (lo, hi) = (b.min_position(), b.max_position());
-    lo.x < max[0]
-        && hi.x > min[0]
-        && lo.y < max[1]
-        && hi.y > min[1]
-        && lo.z < max[2]
+    lo.x < max[0] && hi.x > min[0] && lo.y < max[1] && hi.y > min[1] && lo.z < max[2]
         && hi.z > min[2]
 }
-
 /// What `native_mod_screen_open(mod_id)` does over `screen` (`blocked`: an
 /// overlay, the title screen, no window or no player; `owner`'s own screen
 /// open): `None` opens it, `Some` answers without changing anything (true:
@@ -9473,7 +10478,6 @@ fn mod_screen_opens(
     }
     None
 }
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -9481,16 +10485,8 @@ mod tests {
         let identity = super::hand_pose_matrix([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]);
         assert_eq!(identity, glam::Mat4::IDENTITY);
         assert_eq!(
-            super::hand_pose_matrix([
-                f32::NAN,
-                17.0,
-                f32::INFINITY,
-                3601.0,
-                -3601.0,
-                f32::NAN,
-                0.0
-            ]),
-            identity
+            super::hand_pose_matrix([f32::NAN, 17.0, f32::INFINITY, 3601.0, - 3601.0,
+            f32::NAN, 0.0]), identity
         );
         let point = super::hand_pose_matrix([1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 2.0])
             .transform_point3(glam::Vec3::X);
@@ -9499,19 +10495,15 @@ mod tests {
     #[test]
     fn observed_overlay_prefers_first_open_screen() {
         assert_eq!(
-            super::observed_overlay_id(&[(false, "sign"), (false, "book")]),
-            None
+            super::observed_overlay_id(& [(false, "sign"), (false, "book")]), None
         );
         assert_eq!(
-            super::observed_overlay_id(&[(false, "sign"), (true, "book")]),
-            Some("book")
+            super::observed_overlay_id(& [(false, "sign"), (true, "book")]), Some("book")
         );
         assert_eq!(
-            super::observed_overlay_id(&[(true, "sign"), (true, "book")]),
-            Some("sign")
+            super::observed_overlay_id(& [(true, "sign"), (true, "book")]), Some("sign")
         );
     }
-
     /// Exercise the gameplay constructor, where name-based entities compete
     /// with a mod block's sign template.
     #[test]
@@ -9520,28 +10512,23 @@ mod tests {
         use super::super::{Audio, Game, Options, Progress, Settings, load_resources};
         use horizon_client::mod_content::{ContentMod, build};
         use horizon_mods::content::{Block, Content};
-
         let base = std::path::PathBuf::from(
             std::env::var_os("HORIZON_TEST_RESOURCES")
                 .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
         );
-        let root = std::env::temp_dir().join(format!(
-            "horizon-sign-constructor-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let root = std::env::temp_dir()
+            .join(
+                format!(
+                    "horizon-sign-constructor-{}-{}", std::process::id(),
+                    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                    .unwrap().as_nanos()
+                ),
+            );
         let cases = [
             ("ruby:notice_banner", "minecraft:oak_sign", false),
             ("ruby:board_shelf", "minecraft:oak_wall_sign", false),
             ("ruby:lantern_head", "minecraft:oak_hanging_sign", true),
-            (
-                "ruby:bracket_skull",
-                "minecraft:oak_wall_hanging_sign",
-                true,
-            ),
+            ("ruby:bracket_skull", "minecraft:oak_wall_hanging_sign", true),
         ];
         let mut content = Content::declared("ruby");
         let blocks: Vec<_> = cases
@@ -9557,48 +10544,46 @@ mod tests {
             .collect();
         content.declare(&blocks, &[]).unwrap();
         build(
-            &base,
-            &[ContentMod {
-                id: "ruby".into(),
-                content,
-            }],
-            &root,
-        )
-        .unwrap();
+                &base,
+                &[
+                    ContentMod {
+                        id: "ruby".into(),
+                        content,
+                    },
+                ],
+                &root,
+            )
+            .unwrap();
         let settings = Settings::default();
         let loaded = load_resources(
-            root.clone(),
-            None,
-            &root,
-            &settings,
-            std::time::Instant::now(),
-            false,
-            true,
-            &Progress::new(),
-            &mut |_, _| unreachable!("no menu handoff"),
-        )
-        .unwrap();
+                root.clone(),
+                None,
+                &root,
+                &settings,
+                std::time::Instant::now(),
+                false,
+                true,
+                &Progress::new(),
+                &mut |_, _| unreachable!("no menu handoff"),
+            )
+            .unwrap();
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.resources = root.clone();
         options.execution_role = super::ExecutionRole::IntegratedServer;
         let mut game = Game::new(
-            &loaded.resources,
-            loaded.pack,
-            loaded.gui.unwrap(),
-            options,
-            settings,
-            Audio::silent(&root),
-            None,
-        )
-        .unwrap();
-
+                &loaded.resources,
+                loaded.pack,
+                loaded.gui.unwrap(),
+                options,
+                settings,
+                Audio::silent(&root),
+                None,
+            )
+            .unwrap();
         for (name, hanging) in cases
             .map(|(name, _, hanging)| (name, hanging))
             .into_iter()
-            .chain([
-                ("minecraft:oak_sign", false),
-                ("minecraft:oak_hanging_sign", true),
-            ])
+            .chain([("minecraft:oak_sign", false), ("minecraft:oak_hanging_sign", true)])
         {
             match game.new_block_entity(name) {
                 Some(super::BlockEntity::Sign(sign)) => {
@@ -9608,13 +10593,12 @@ mod tests {
             }
         }
         assert!(game.new_block_entity("ruby:road_sign").is_none());
-        assert!(matches!(
-            game.new_block_entity("minecraft:white_banner"),
-            Some(super::BlockEntity::Banner(_))
-        ));
+        assert!(
+            matches!(game.new_block_entity("minecraft:white_banner"),
+            Some(super::BlockEntity::Banner(_)))
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
-
     /// A mod's own screen opens only over the world, never over another
     /// screen, an overlay (the title screen, a book, loading, no window) or
     /// another mod's; opening it again is a no-op.
@@ -9622,76 +10606,50 @@ mod tests {
     fn a_mod_screen_opens_only_over_the_world() {
         use super::{Screen, mod_screen_opens};
         assert_eq!(mod_screen_opens(Screen::Playing, false, None, "a"), None);
-        assert_eq!(
-            mod_screen_opens(Screen::Playing, true, None, "a"),
-            Some(false)
-        );
-        for other in [
-            Screen::Paused,
-            Screen::Inventory,
-            Screen::Chat,
-            Screen::Options,
-        ] {
+        assert_eq!(mod_screen_opens(Screen::Playing, true, None, "a"), Some(false));
+        for other in [Screen::Paused, Screen::Inventory, Screen::Chat, Screen::Options] {
             assert_eq!(mod_screen_opens(other, false, None, "a"), Some(false));
         }
-        assert_eq!(
-            mod_screen_opens(Screen::Mod, false, Some("a"), "a"),
-            Some(true)
-        );
-        assert_eq!(
-            mod_screen_opens(Screen::Mod, false, Some("b"), "a"),
-            Some(false)
-        );
+        assert_eq!(mod_screen_opens(Screen::Mod, false, Some("a"), "a"), Some(true));
+        assert_eq!(mod_screen_opens(Screen::Mod, false, Some("b"), "a"), Some(false));
     }
-
     /// The characters a `ScreenEvent.CharacterTyped.Pre` sees are the
     /// printable ones of a text: a cancelled one leaves that text and a
     /// control character (a key, not text) is never offered a hook.
     #[test]
     fn typed_text_keeps_control_characters_and_drops_cancelled_ones() {
         let mut offered = Vec::new();
-        let left = super::screen_text_hooked("a\u{7f}b\u{1b}c", |c| {
-            offered.push(c);
-            c == 'b'
-        });
+        let left = super::screen_text_hooked(
+            "a\u{7f}b\u{1b}c",
+            |c| {
+                offered.push(c);
+                c == 'b'
+            },
+        );
         assert_eq!(offered, ['a', 'b', 'c']);
         assert_eq!(left.as_deref(), Some("a\u{7f}\u{1b}c"));
-        // Every printable character cancelled: no text is left to type.
-        assert_eq!(super::screen_text_hooked("ab", |_| true), None);
-        // Nothing to offer: an empty text stays empty and keys alone stay whole.
-        assert_eq!(super::screen_text_hooked("", |_| true).as_deref(), Some(""));
+        assert_eq!(super::screen_text_hooked("ab", | _ | true), None);
+        assert_eq!(super::screen_text_hooked("", | _ | true).as_deref(), Some(""));
         assert_eq!(
-            super::screen_text_hooked("\u{7f}\t", |_| true).as_deref(),
+            super::screen_text_hooked("\u{7f}\t", | _ | true).as_deref(),
             Some("\u{7f}\t")
         );
-        // What no hook cancels is handed back as it came in.
         assert_eq!(
-            super::screen_text_hooked("hello", |_| false).as_deref(),
-            Some("hello")
+            super::screen_text_hooked("hello", | _ | false).as_deref(), Some("hello")
         );
     }
-
     /// The window's key path: a key whose press a mod cancelled still types
     /// the characters no mod cancelled (vanilla's separate `charTyped`), while
     /// the key characters never reach the text box.
     #[test]
     fn a_cancelled_key_still_types_the_characters_left() {
-        // `axb` with 'x' cancelled: the key went no further, `ab` still types.
+        assert_eq!(super::chars_to_type("axb", | c | c == 'x').as_deref(), Some("ab"));
         assert_eq!(
-            super::chars_to_type("axb", |c| c == 'x').as_deref(),
-            Some("ab")
+            super::chars_to_type("a\u{7f}\u{1b}b", | _ | false).as_deref(), Some("ab")
         );
-        // Backspace, Escape and the like are keys, not text.
-        assert_eq!(
-            super::chars_to_type("a\u{7f}\u{1b}b", |_| false).as_deref(),
-            Some("ab")
-        );
-        // Every character cancelled: the box takes none of them.
-        assert_eq!(super::chars_to_type("ab", |_| true), None);
-        // Nothing typed: nothing to hand over.
-        assert_eq!(super::chars_to_type("", |_| false), None);
+        assert_eq!(super::chars_to_type("ab", | _ | true), None);
+        assert_eq!(super::chars_to_type("", | _ | false), None);
     }
-
     /// A shake is scaled by Distortion Effects, bounded on each axis, and a
     /// value that isn't finite is none.
     #[test]
@@ -9704,29 +10662,22 @@ mod tests {
             offset: [0.2, 2.0, f32::INFINITY],
         };
         assert_eq!(
-            bounded_shake(shake, 1.0),
-            NativeShake {
-                pitch: 4.0,
-                yaw: -10.0,
-                roll: 0.0,
-                offset: [0.2, 0.5, 0.0],
-            }
+            bounded_shake(shake, 1.0), NativeShake { pitch : 4.0, yaw : - 10.0, roll :
+            0.0, offset : [0.2, 0.5, 0.0], }
         );
         assert_eq!(bounded_shake(shake, 0.5).pitch, 2.0);
         assert_eq!(bounded_shake(shake, 0.0), NativeShake::default());
         assert_eq!(shake_pose(NativeShake::default()), glam::Mat4::IDENTITY);
     }
-
     /// A mod's shader values that aren't finite read as 0.
     #[test]
     fn shader_params_that_arent_finite_read_as_zero() {
         let mut params = [[1.0; 4]; 8];
         params[0] = [f32::NAN, 2.0, f32::INFINITY, -3.0];
         let out = super::finite_params(params);
-        assert_eq!(out[0], [0.0, 2.0, 0.0, -3.0]);
+        assert_eq!(out[0], [0.0, 2.0, 0.0, - 3.0]);
         assert_eq!(out[7], [1.0; 4]);
     }
-
     /// A client mod's sound needs a namespaced event, finite values and a
     /// delay of a minute at most.
     #[test]
@@ -9734,28 +10685,15 @@ mod tests {
         use super::local_sound_ok;
         let at = [0.5, 64.0, 0.5];
         assert!(local_sound_ok("ironfall:boom_far", at, 8.0, 1.0, 140));
-        assert!(local_sound_ok(
-            "minecraft:entity.generic.explode",
-            at,
-            1.0,
-            1.0,
-            0
-        ));
-        assert!(!local_sound_ok("boom", at, 1.0, 1.0, 0));
-        assert!(!local_sound_ok("ironfall:", at, 1.0, 1.0, 0));
-        assert!(!local_sound_ok("Ironfall:Boom", at, 1.0, 1.0, 0));
-        assert!(!local_sound_ok(
-            "ironfall:boom",
-            [f64::NAN, 0.0, 0.0],
-            1.0,
-            1.0,
-            0
-        ));
-        assert!(!local_sound_ok("ironfall:boom", at, -1.0, 1.0, 0));
-        assert!(!local_sound_ok("ironfall:boom", at, 1.0, 1.0, 1201));
-        assert!(!local_sound_ok("ironfall:boom", at, 1.0, 1.0, -1));
+        assert!(local_sound_ok("minecraft:entity.generic.explode", at, 1.0, 1.0, 0));
+        assert!(! local_sound_ok("boom", at, 1.0, 1.0, 0));
+        assert!(! local_sound_ok("ironfall:", at, 1.0, 1.0, 0));
+        assert!(! local_sound_ok("Ironfall:Boom", at, 1.0, 1.0, 0));
+        assert!(! local_sound_ok("ironfall:boom", [f64::NAN, 0.0, 0.0], 1.0, 1.0, 0));
+        assert!(! local_sound_ok("ironfall:boom", at, - 1.0, 1.0, 0));
+        assert!(! local_sound_ok("ironfall:boom", at, 1.0, 1.0, 1201));
+        assert!(! local_sound_ok("ironfall:boom", at, 1.0, 1.0, - 1));
     }
-
     /// `native_play_sound` takes vanilla's and mods' sound ids, nothing else.
     #[test]
     fn sound_ids_are_identifiers() {
@@ -9776,10 +10714,9 @@ mod tests {
             "my/mod:hum",
             "a:b c",
         ] {
-            assert!(!super::sound_id(id), "{id}");
+            assert!(! super::sound_id(id), "{id}");
         }
     }
-
     /// A mod's property write: none for a key or value the block lacks, the
     /// state itself when it already has the value, else the new state.
     #[test]
@@ -9789,30 +10726,21 @@ mod tests {
             ["crop0",false,false,"",{"id":"test:crop","properties":{"age":"0"}}],
             ["crop1",false,false,"",{"id":"test:crop","properties":{"age":"1"}}]
         ]}"#;
-        let registry = horizon_world::registry::BlockRegistry::from_facts_json(&facts[..]).unwrap();
+        let registry = horizon_world::registry::BlockRegistry::from_facts_json(
+                &facts[..],
+            )
+            .unwrap();
         use horizon_world::registry::BlockStateId;
         let (age0, age1) = (BlockStateId(1), BlockStateId(2));
-        assert_eq!(
-            super::with_property(&registry, age0, "age", "0"),
-            Some(age0)
-        );
-        assert_eq!(
-            super::with_property(&registry, age0, "age", "1"),
-            Some(age1)
-        );
-        assert_eq!(super::with_property(&registry, age0, "age", "9"), None);
-        assert_eq!(super::with_property(&registry, age0, "lit", "true"), None);
-        // What both property setters write: nothing (false) when the
-        // property already has the value, as `Level.setBlock`.
-        assert_eq!(super::property_change(&registry, age0, "age", "0"), None);
-        assert_eq!(
-            super::property_change(&registry, age0, "age", "1"),
-            Some(age1)
-        );
-        assert_eq!(super::property_change(&registry, age0, "age", "9"), None);
-        assert_eq!(super::property_change(&registry, age0, "lit", "true"), None);
+        assert_eq!(super::with_property(& registry, age0, "age", "0"), Some(age0));
+        assert_eq!(super::with_property(& registry, age0, "age", "1"), Some(age1));
+        assert_eq!(super::with_property(& registry, age0, "age", "9"), None);
+        assert_eq!(super::with_property(& registry, age0, "lit", "true"), None);
+        assert_eq!(super::property_change(& registry, age0, "age", "0"), None);
+        assert_eq!(super::property_change(& registry, age0, "age", "1"), Some(age1));
+        assert_eq!(super::property_change(& registry, age0, "age", "9"), None);
+        assert_eq!(super::property_change(& registry, age0, "lit", "true"), None);
     }
-
     /// The state a mod block is placed in is built from its own default state
     /// and one of its properties, its declared ones (`state_properties` in its
     /// block file) included, and keeps the properties it already had.
@@ -9825,29 +10753,29 @@ mod tests {
             ["north_items",false,false,"",{"id":"test:pipe","properties":{"carries":"items","facing":"north"}}],
             ["east_items",false,false,"",{"id":"test:pipe","properties":{"carries":"items","facing":"east"}}]
         ]}"#;
-        let registry = horizon_world::registry::BlockRegistry::from_facts_json(&facts[..]).unwrap();
+        let registry = horizon_world::registry::BlockRegistry::from_facts_json(
+                &facts[..],
+            )
+            .unwrap();
         use horizon_world::registry::BlockStateId;
-        let (north_gas, east_gas, east_items) = (BlockStateId(1), BlockStateId(2), BlockStateId(4));
-        // The declared property changes, and `carries` stays as it was.
-        assert_eq!(
-            super::with_property(&registry, north_gas, "facing", "east"),
-            Some(east_gas)
+        let (north_gas, east_gas, east_items) = (
+            BlockStateId(1),
+            BlockStateId(2),
+            BlockStateId(4),
         );
         assert_eq!(
-            super::with_property(&registry, east_gas, "carries", "items"),
+            super::with_property(& registry, north_gas, "facing", "east"), Some(east_gas)
+        );
+        assert_eq!(
+            super::with_property(& registry, east_gas, "carries", "items"),
             Some(east_items)
         );
-        // A value the property does not have builds nothing.
-        assert_eq!(
-            super::with_property(&registry, east_gas, "facing", "up"),
-            None
-        );
+        assert_eq!(super::with_property(& registry, east_gas, "facing", "up"), None);
     }
     /// Both property setters return false for a write that changes nothing:
     /// each goes through `property_change`, none returns true on its own.
     #[test]
     fn property_setters_refuse_no_change() {
-        // A Windows checkout has CRLF line ends: the searches below look for "\n".
         let source = include_str!("native_hooks.rs").replace("\r\n", "\n");
         let code = source.split("#[cfg(test)]").next().unwrap_or_default();
         for head in [
@@ -9857,7 +10785,7 @@ mod tests {
             let body = code.split(head).nth(1).expect(head);
             let body = &body[..body.find("\n    }\n").expect(head)];
             assert!(body.contains("property_change("), "{head}");
-            assert!(!body.contains("return true"), "{head}");
+            assert!(! body.contains("return true"), "{head}");
         }
     }
     /// horizon-mixins refuses targets whose body has a `cfg` or a macro:
@@ -9874,10 +10802,9 @@ mod tests {
             data: Vec::new(),
         };
         assert!(s.set_data(4, 1, 7));
-        assert!(!s.set_data(3, 1, 99));
+        assert!(! s.set_data(3, 1, 99));
         assert_eq!(s.data, [0, 7]);
     }
-
     #[test]
     fn hook_points_stay_hookable() {
         let source = include_str!("native_hooks.rs");
@@ -9885,50 +10812,44 @@ mod tests {
         assert!(code.contains("\npub(crate) const NATIVE_HOOKS_API: u32 = "));
         let lines = code.lines().filter(|l| !l.trim_start().starts_with("//"));
         for line in lines {
-            assert!(!line.contains("cfg"), "a cfg in the hook points: {line}");
+            assert!(! line.contains("cfg"), "a cfg in the hook points: {line}");
             for mac in ["!(", "![", "! {", "!{"] {
-                assert!(!line.contains(mac), "a macro in the hook points: {line}");
+                assert!(! line.contains(mac), "a macro in the hook points: {line}");
             }
         }
     }
-
     #[test]
     fn native_breathing_stays_hookable() {
         let source = include_str!("../breathing.rs").replace("\r\n", "\n");
         let hook = source.find("pub fn native_living_breathe(").unwrap();
-        // From its doc comment's first line, so an attribute above it counts.
         let start = source[..hook].find("/// An entity's breathing").unwrap();
         let body = &source[start..hook + source[hook..].find("\n}\n").unwrap()];
         assert!(body.contains("#[inline(never)]"));
         for line in body.lines() {
-            assert!(!line.contains("cfg"), "a cfg in the breathing hook: {line}");
+            assert!(! line.contains("cfg"), "a cfg in the breathing hook: {line}");
             for mac in ["!(", "![", "! {", "!{"] {
-                assert!(!line.contains(mac), "a macro in the breathing hook: {line}");
+                assert!(! line.contains(mac), "a macro in the breathing hook: {line}");
             }
         }
     }
-
     #[test]
     fn native_loot_kinds_stay_hookable() {
-        let source = include_str!("../../../horizon-world/src/loot.rs").replace("\r\n", "\n");
-        for hook in [
-            "pub fn native_loot_function(",
-            "pub fn native_loot_condition(",
-        ] {
-            let at = source
-                .find(hook)
-                .unwrap_or_else(|| panic!("{hook} not found"));
+        let source = include_str!("../../../horizon-world/src/loot.rs")
+            .replace("\r\n", "\n");
+        for hook in ["pub fn native_loot_function(", "pub fn native_loot_condition("] {
+            let at = source.find(hook).unwrap_or_else(|| panic!("{hook} not found"));
             let start = source[..at].rfind("///").unwrap();
             let body = &source[start..start + source[start..].find("\n}\n").unwrap()];
             for line in body.lines() {
-                assert!(!line.contains("cfg"), "a cfg in a loot hook point: {line}");
+                assert!(! line.contains("cfg"), "a cfg in a loot hook point: {line}");
                 for mac in ["!(", "![", "! {", "!{"] {
-                    assert!(!line.contains(mac), "a macro in a loot hook point: {line}");
+                    assert!(
+                        ! line.contains(mac), "a macro in a loot hook point: {line}"
+                    );
                 }
             }
         }
     }
-
     #[test]
     fn native_ingredient_stays_hookable() {
         let source = include_str!("../crafting.rs").replace("\r\n", "\n");
@@ -9936,20 +10857,16 @@ mod tests {
         let start = source[..at].rfind("///").unwrap();
         let body = &source[start..start + source[start..].find("\n}\n").unwrap()];
         for line in body.lines() {
-            assert!(
-                !line.contains("cfg"),
-                "a cfg in the ingredient hook: {line}"
-            );
+            assert!(! line.contains("cfg"), "a cfg in the ingredient hook: {line}");
             for mac in ["!(", "![", "! {", "!{"] {
-                assert!(!line.contains(mac), "a macro: {line}");
+                assert!(! line.contains(mac), "a macro: {line}");
             }
         }
     }
-
     #[test]
     fn loot_table_load_stays_hookable() {
-        let source = include_str!("../../../horizon-world/src/loot.rs").replace("\r\n", "\n");
-        // From its doc comment's last line, so an attribute above it counts.
+        let source = include_str!("../../../horizon-world/src/loot.rs")
+            .replace("\r\n", "\n");
         let hook = source.find("pub fn native_loot_table_load(").unwrap();
         let start = source[..hook].rfind("///").unwrap();
         let end = source[start..]
@@ -9958,51 +10875,52 @@ mod tests {
             .unwrap();
         let body = &source[start..start + end];
         for line in body.lines() {
-            assert!(
-                !line.contains("cfg"),
-                "a cfg in the loot hook point: {line}"
-            );
+            assert!(! line.contains("cfg"), "a cfg in the loot hook point: {line}");
             for mac in ["!(", "![", "! {", "!{"] {
-                assert!(
-                    !line.contains(mac),
-                    "a macro in the loot hook point: {line}"
-                );
+                assert!(! line.contains(mac), "a macro in the loot hook point: {line}");
             }
         }
     }
-
     #[test]
     fn lifecycle_source_stays_hookable() {
         let source = include_str!("native_lifecycle.rs");
         let code = source.split("#[cfg(test)]").next().unwrap_or_default();
         for line in code.lines().filter(|l| !l.trim_start().starts_with("//")) {
-            assert!(!line.contains("cfg"), "a cfg in lifecycle source: {line}");
+            assert!(! line.contains("cfg"), "a cfg in lifecycle source: {line}");
             for mac in ["!(", "![", "! {", "!{"] {
-                assert!(!line.contains(mac), "a macro in lifecycle source: {line}");
+                assert!(! line.contains(mac), "a macro in lifecycle source: {line}");
             }
         }
     }
-
     #[test]
     fn catalog_matches_hook_points() {
         use std::collections::BTreeSet;
-
-        let catalog: serde_json::Value =
-            serde_json::from_str(include_str!("../../../../native-hooks.json")).unwrap();
+        let catalog: serde_json::Value = serde_json::from_str(
+                include_str!("../../../../native-hooks.json"),
+            )
+            .unwrap();
         let mut hooks = catalog["hooks"].as_array().unwrap().clone();
         let fragments = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../tools/native-hook-fragments");
         for entry in std::fs::read_dir(fragments).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().is_some_and(|ext| ext == "json") {
-                let fragment: serde_json::Value =
-                    serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-                hooks.extend(fragment["hooks"].as_array().unwrap().iter().cloned().map(
-                    |mut hook| {
-                        hook["version"] = 1.into();
-                        hook
-                    },
-                ));
+                let fragment: serde_json::Value = serde_json::from_slice(
+                        &std::fs::read(path).unwrap(),
+                    )
+                    .unwrap();
+                hooks
+                    .extend(
+                        fragment["hooks"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .cloned()
+                            .map(|mut hook| {
+                                hook["version"] = 1.into();
+                                hook
+                            }),
+                    );
             }
         }
         let source = include_str!("native_hooks.rs");
@@ -10023,32 +10941,26 @@ mod tests {
         let level_hooks: BTreeSet<_> = level_section
             .lines()
             .filter_map(|line| {
-                line.trim()
-                    .strip_prefix("pub(super) fn native_")?
-                    .split('(')
-                    .next()
+                line.trim().strip_prefix("pub(super) fn native_")?.split('(').next()
             })
             .collect();
-        // Hook points that are free functions in other crates.
         let free_hooks = |source: &'static str| -> BTreeSet<&'static str> {
             source
                 .lines()
-                .filter_map(|line| line.strip_prefix("pub fn native_")?.split('(').next())
+                .filter_map(|line| {
+                    line.strip_prefix("pub fn native_")?.split('(').next()
+                })
                 .collect()
         };
-        // The renderer's (`horizon_client_render::gfx::native_render`).
-        let render_hooks = free_hooks(include_str!(
-            "../../../horizon-client-render/src/gfx/native_render.rs"
-        ));
-        // Items' default components (`horizon_world::item_defaults`).
-        let item_hooks = free_hooks(include_str!("../../../horizon-world/src/item_defaults.rs"));
-        // The loot tables' hook point (`horizon_world::loot`).
+        let render_hooks = free_hooks(
+            include_str!("../../../horizon-client-render/src/gfx/native_render.rs"),
+        );
+        let item_hooks = free_hooks(
+            include_str!("../../../horizon-world/src/item_defaults.rs"),
+        );
         let loot_hooks = free_hooks(include_str!("../../../horizon-world/src/loot.rs"));
-        // The menu engine's (`horizon_client::menu`).
         let menu_hooks = free_hooks(include_str!("../menu.rs"));
-        // The air supply's (`horizon_client::breathing`).
         let breath_hooks = free_hooks(include_str!("../breathing.rs"));
-        // The crafting loaders' (`horizon_client_lib::crafting`).
         let crafting_hooks = free_hooks(include_str!("../crafting.rs"));
         let hunger_hooks = free_hooks(include_str!("../hunger.rs"));
         let landing_hooks = free_hooks(include_str!("../landing.rs"));
@@ -10057,10 +10969,7 @@ mod tests {
             .lines()
             .chain(level_section.lines())
             .filter_map(|line| {
-                line.trim()
-                    .strip_prefix("pub(super) fn native_")?
-                    .split('(')
-                    .next()
+                line.trim().strip_prefix("pub(super) fn native_")?.split('(').next()
             })
             .chain(render_hooks.iter().copied())
             .chain(item_hooks.iter().copied())
@@ -10089,8 +10998,6 @@ mod tests {
             } else if loot_hooks.contains(name) {
                 format!("horizon_world::loot::native_{name}")
             } else if crafting_hooks.contains(name) {
-                // crafting.rs compiles into horizon-client-lib (#5446's
-                // split): horizon-mixins resolves the crate by its package.
                 format!("horizon_client_lib::crafting::native_{name}")
             } else if hunger_hooks.contains(name) {
                 format!("horizon_client_lib::hunger::native_{name}")
@@ -10099,48 +11006,39 @@ mod tests {
             } else if motion_hooks.contains(name) {
                 format!("horizon_client_lib::motion::native_{name}")
             } else if menu_hooks.contains(name) {
-                // menu.rs compiles into horizon-client-lib (#5446's
-                // split): horizon-mixins resolves the crate by its package.
                 format!("horizon_client_lib::menu::native_{name}")
             } else if breath_hooks.contains(name) {
-                // breathing.rs compiles into horizon-client-lib too.
                 format!("horizon_client_lib::breathing::native_{name}")
             } else if level_hooks.contains(name) {
-                format!("horizon_client::game::native_hooks::GameLevel<'_>::native_{name}")
+                format!(
+                    "horizon_client::game::native_hooks::GameLevel<'_>::native_{name}"
+                )
             } else {
                 format!("horizon_client::game::native_hooks::Game<'_>::native_{name}")
             };
             assert_eq!(hook["target"].as_str().unwrap(), target);
         }
         assert_eq!(names, declared);
-        // Every target's crate really compiles its module: #5446 moved
-        // files between horizon-client and horizon-client-lib, and a
-        // target left on the old crate applies to no bundle — the string
-        // comparison above shares its expectation with the catalog, so it
-        // alone cannot catch a move. The first path segment after the
-        // crate must be a module of that crate's lib root.
         let client_root = include_str!("../lib.rs");
         let lib_root = include_str!("../client_lib.rs");
         for hook in &hooks {
             let target = hook["target"].as_str().unwrap();
-            let (root, crate_name, rest) =
-                if let Some(rest) = target.strip_prefix("horizon_client::") {
-                    (client_root, "horizon_client", rest)
-                } else if let Some(rest) = target.strip_prefix("horizon_client_lib::") {
-                    (lib_root, "horizon_client_lib", rest)
-                } else {
-                    // The other crates (render, world) are their own packages,
-                    // never split.
-                    continue;
-                };
+            let (root, crate_name, rest) = if let Some(rest) = target
+                .strip_prefix("horizon_client::")
+            {
+                (client_root, "horizon_client", rest)
+            } else if let Some(rest) = target.strip_prefix("horizon_client_lib::") {
+                (lib_root, "horizon_client_lib", rest)
+            } else {
+                continue;
+            };
             let module = rest.split("::").next().unwrap_or(rest);
             assert!(
-                root.contains(&format!("mod {module};")),
+                root.contains(& format!("mod {module};")),
                 "{crate_name} does not compile module `{module}` (target {target})"
             );
         }
     }
-
     /// The damage hook gets a mob's source from its damage: the causing mob,
     /// the direct one when it deals the damage itself.
     #[test]
@@ -10148,11 +11046,13 @@ mod tests {
         use super::{HurtSource, Hurting, hurt_server_args, mob_source};
         use horizon_client::mobs::{Damage, DamageKind as K, Who};
         let source = |kind, attacker| {
-            let s = mob_source(&Damage {
-                kind,
-                attacker,
-                from: None,
-            });
+            let s = mob_source(
+                &Damage {
+                    kind,
+                    attacker,
+                    from: None,
+                },
+            );
             (s.damage_type, s.causing, s.direct)
         };
         let zombie = Some(Who::Mob(3));
@@ -10161,7 +11061,6 @@ mod tests {
         assert_eq!(source(K::Arrow, zombie), ("minecraft:arrow", 3, 0));
         let blast = source(K::Explosion, zombie);
         assert_eq!(blast, ("minecraft:player_explosion", 3, 0));
-        // A player behind a mob's hit isn't known yet, nor is a fall's source.
         let hit = source(K::PlayerAttack, Some(Who::Player));
         assert_eq!(hit, ("minecraft:player_attack", 0, 0));
         assert_eq!(source(K::Fall, None), ("minecraft:fall", 0, 0));
@@ -10175,62 +11074,58 @@ mod tests {
         let dragon = (5, "minecraft:ender_dragon", arrow);
         assert_eq!(hurt_server_args(Hurting::Dragon(5, arrow)), dragon);
     }
-
     /// A mod container opens a slot grid or a furnace's menu, by its slot
     /// count; no menu with rules of its own (a brewing stand's, a crafter's).
     #[test]
     fn mod_menus_are_slot_grids_and_furnaces() {
         use super::mod_menu;
         assert_eq!(mod_menu("minecraft:hopper"), Some(("minecraft:hopper", 5)));
-        assert_eq!(mod_menu("minecraft:generic_9x3").map(|m| m.1), Some(27));
-        assert_eq!(mod_menu("minecraft:furnace").map(|m| m.1), Some(3));
+        assert_eq!(mod_menu("minecraft:generic_9x3").map(| m | m.1), Some(27));
+        assert_eq!(mod_menu("minecraft:furnace").map(| m | m.1), Some(3));
         assert_eq!(mod_menu("minecraft:brewing_stand"), None);
         assert_eq!(mod_menu("hopper"), None);
     }
-
     /// The config folder is `config/` beside `options.txt`, made when
     /// missing.
     #[test]
     fn config_dir_is_config_in_the_game_folder() {
-        // Callable without a game, from any hook.
         let _: fn() -> Result<std::path::PathBuf, String> = super::Game::native_config_dir;
         use super::config_dir;
-        let root = std::env::temp_dir().join(format!("horizon-config-dir-{}", std::process::id()));
+        let root = std::env::temp_dir()
+            .join(format!("horizon-config-dir-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        assert!(!root.join("config").exists());
+        assert!(! root.join("config").exists());
         let dir = config_dir(&root).unwrap();
         assert_eq!(dir, root.join("config"));
         assert!(dir.is_dir());
-        assert_eq!(config_dir(&root).unwrap(), dir);
+        assert_eq!(config_dir(& root).unwrap(), dir);
         let _ = std::fs::remove_dir_all(&root);
     }
-
     /// Vanilla's F3 draws a column in each top corner (`extractLines`, left
     /// and right aligned), and its charts along the bottom.
     #[test]
     fn the_debug_screen_takes_both_top_corners_and_its_charts_corners() {
         use super::{Corner, debug_takes};
         for corner in Corner::ALL {
-            assert!(!debug_takes(corner, false, [true, true]), "{corner:?}");
+            assert!(! debug_takes(corner, false, [true, true]), "{corner:?}");
         }
         assert!(debug_takes(Corner::TopLeft, true, [false, false]));
         assert!(debug_takes(Corner::TopRight, true, [false, false]));
-        assert!(!debug_takes(Corner::BottomLeft, true, [false, false]));
-        assert!(!debug_takes(Corner::BottomRight, true, [false, false]));
+        assert!(! debug_takes(Corner::BottomLeft, true, [false, false]));
+        assert!(! debug_takes(Corner::BottomRight, true, [false, false]));
         assert!(debug_takes(Corner::BottomLeft, true, [true, false]));
-        assert!(!debug_takes(Corner::BottomRight, true, [true, false]));
+        assert!(! debug_takes(Corner::BottomRight, true, [true, false]));
         assert!(debug_takes(Corner::BottomRight, true, [false, true]));
     }
-
     /// An image is taken whole, and only when it fits its slot.
     #[test]
     fn a_mod_image_is_taken_whole_and_only_when_it_fits() {
         use super::mod_image_fits;
         assert!(mod_image_fits(4, 2, 32, 1024, 1024));
         assert!(mod_image_fits(1024, 1024, 1024 * 1024 * 4, 1024, 1024));
-        assert!(!mod_image_fits(0, 2, 0, 1024, 1024));
-        assert!(!mod_image_fits(4, 2, 31, 1024, 1024));
-        assert!(!mod_image_fits(4, 2, 33, 1024, 1024));
-        assert!(!mod_image_fits(2048, 1, 2048 * 4, 1024, 1024));
+        assert!(! mod_image_fits(0, 2, 0, 1024, 1024));
+        assert!(! mod_image_fits(4, 2, 31, 1024, 1024));
+        assert!(! mod_image_fits(4, 2, 33, 1024, 1024));
+        assert!(! mod_image_fits(2048, 1, 2048 * 4, 1024, 1024));
     }
 }
