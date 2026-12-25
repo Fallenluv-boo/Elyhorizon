@@ -1,7 +1,8 @@
 name: Haswell Linux build
 
-# Builds the client with the Haswell fix and packages it with the launcher of the
-# published release, which already carries the Ely.by application ID.
+# The Minecraft 26.3 version folder the launcher installs, without the game client (built by run
+# 51775169655 from the same code) and without precompiled exporters: they need Mojang's jars, so
+# the player's own launcher compiles them.
 on:
   push:
     branches: [fix/haswell-hasvk-opengl-fallback]
@@ -10,61 +11,39 @@ permissions:
   contents: read
 
 jobs:
-  linux:
+  game-files:
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    timeout-minutes: 90
     env:
-      VERSION: 0.2.3-beta.1
       HORIZON_VERSION: 0.2.3-beta.1
       HORIZON_TELEMETRY_URL: 'off'
-      HORIZON_LAUNCHER_NO_SELF_UPDATE: '1'
-      HORIZON_NO_AUDIO: '1'
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
-      - name: Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev libvulkan-dev libasound2-dev libudev-dev libssl-dev pkg-config patchelf
-      - name: Published launcher
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          curl -fsSL -o "$RUNNER_TEMP/release.tar.gz" "https://github.com/kkerneldev/Elyhorizon/releases/download/elyhorizon-v$VERSION/Elyhorizon-$VERSION-linux-x86_64.tar.gz"
-          echo "554012feb1e4acf46e1c44051b8a01aacc356bd1742e69221e14a48ad806f3b8  $RUNNER_TEMP/release.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/release.tar.gz" -C dist
-      - name: Build client
-        run: |
-          cargo build --release --locked -p horizon-client --bin horizon-client
-          python3 tools/check_imports.py target/release/horizon-client
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev
+      - run: cargo build --release --locked -p horizon-client-lib --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
       - name: Package
+        shell: bash
         run: |
           set -euo pipefail
-          scratch=$(mktemp -d)
-          for key in HORIZON_HOME HORIZON_LAUNCHER_HOME XDG_DATA_HOME XDG_CONFIG_HOME HORIZON_LAUNCHER_TRASH HORIZON_LAUNCHER_CLIPBOARD HORIZON_LAUNCHER_DESKTOP; do
-            mkdir -p "$scratch/$key"; export "$key=$scratch/$key"
+          out=dist/horizon-26.3-linux-x86_64
+          mkdir -p "$out"
+          git archive --format=tar HEAD tools mods/horizon/src/test/java crates/horizon-prepare research-lock.json LICENSE | tar -x -C "$out"
+          cp packaging/PLAY.txt "$out/"
+          for binary in horizon-ctl horizon-prepare horizon-server; do
+            python3 tools/check_imports.py "target/release/$binary"
+            install -m755 "target/release/$binary" "$out/"
+            "$out/$binary" --help > /dev/null
           done
-          install -m755 target/release/horizon-client dist/Elyhorizon/horizon-client
-          grep -aq 'Mesa hasvk suffers from' dist/Elyhorizon/horizon-client
-          dist/Elyhorizon/horizon-client --help > /dev/null
-          bash packaging/linux/appimage.sh dist/Elyhorizon/horizon-launcher "$VERSION" dist dist/Elyhorizon/horizon-client
           cd dist
-          image="Elyhorizon-$VERSION-haswell-linux-x86_64.AppImage"
-          mv "Elyhorizon-$VERSION-linux-x86_64.AppImage" "$image"
-          ./"$image" --appimage-extract-and-run --version
-          ./"$image" --appimage-extract-and-run --json account ely-status | jq -e '.bundled_client_id | length > 0'
-          tar -czf "Elyhorizon-$VERSION-haswell-linux-x86_64.tar.gz" Elyhorizon
-          sha256sum *.AppImage *.tar.gz > SHA256SUMS
+          tar -czf horizon-26.3-linux-x86_64.tar.gz horizon-26.3-linux-x86_64
+          sha256sum *.tar.gz > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: elyhorizon-haswell-linux-x86_64
+          name: horizon-26.3-linux-x86_64
           path: |
-            dist/*.AppImage
             dist/*.tar.gz
             dist/SHA256SUMS
           if-no-files-found: error
